@@ -2,7 +2,7 @@ import React from "react";
 import { Navigate } from "react-router-dom";
 import { useAuth } from "../hooks/useAuth";
 
-const GuestRoute = ({ children }) => {
+export default function GuestRoute({ children }) {
   const { user, loading, isAuthenticated } = useAuth();
 
   if (loading) {
@@ -10,6 +10,7 @@ const GuestRoute = ({ children }) => {
       <div className="min-h-screen bg-gray-50 flex items-center justify-center">
         <div className="text-center">
           <div className="w-8 h-8 border-2 border-green-700 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
+
           <p className="text-gray-600">Loading...</p>
         </div>
       </div>
@@ -21,6 +22,4 @@ const GuestRoute = ({ children }) => {
   }
 
   return children;
-};
-
-export default GuestRoute;
+}

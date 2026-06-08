@@ -2,13 +2,13 @@ import React, { useEffect, useMemo, useCallback } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { useAuth } from "../hooks/useAuth";
 
-const VerificationGuard = ({
+export default function VerificationGuard({
   children,
   requiresKYC = false,
   requiresAdmin = false,
   requiresAuth = true,
   redirectIfAuth = false,
-}) => {
+}) {
   const { user, loading, refreshUserData, isAuthenticated } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
@@ -26,7 +26,7 @@ const VerificationGuard = ({
       const sanitized = sanitizeInput(path, 50);
       return /^\/[a-zA-Z0-9\-_/]*$/.test(sanitized) ? sanitized : "/";
     },
-    [sanitizeInput]
+    [sanitizeInput],
   );
 
   const secureNavigate = useCallback(
@@ -42,7 +42,7 @@ const VerificationGuard = ({
       };
       navigate(validPath, secureOptions);
     },
-    [navigate, location.pathname, validatePath]
+    [navigate, location.pathname, validatePath],
   );
 
   const userValidation = useMemo(() => {
@@ -63,13 +63,13 @@ const VerificationGuard = ({
       role: roleValue || "user",
       email_verified: Boolean(
         user.email_verified === true ||
-          user.email_verified === 1 ||
-          user.email_verified === "1"
+        user.email_verified === 1 ||
+        user.email_verified === "1",
       ),
       phone_verified: Boolean(
         user.phone_verified === true ||
-          user.phone_verified === 1 ||
-          user.phone_verified === "1"
+        user.phone_verified === 1 ||
+        user.phone_verified === "1",
       ),
       status: statusValue || "pending",
       id: sanitizeInput(String(user.id || ""), 20),
@@ -98,6 +98,8 @@ const VerificationGuard = ({
       return;
     }
 
+    if (redirectIfAuth && !isAuthenticated) return;
+
     if (requiresAuth && !isAuthenticated) {
       secureNavigate("/");
       return;
@@ -108,6 +110,8 @@ const VerificationGuard = ({
 
     const { sanitized: u } = userValidation;
     const currentPath = validatePath(location.pathname);
+    const verificationPaths = ["/verify-email", "/verify-phone"];
+    if (verificationPaths.includes(currentPath)) return;
 
     const handleRedirect = async () => {
       if (requiresAdmin && u.role !== "admin") {
@@ -117,7 +121,6 @@ const VerificationGuard = ({
 
       if (!requiresAdmin) {
         const needsRefresh = !u.email_verified || !u.phone_verified;
-
         if (needsRefresh && refreshUserData) {
           const refreshed = await forceUserRefresh();
           if (!refreshed) {
@@ -127,14 +130,20 @@ const VerificationGuard = ({
 
         if (!u.email_verified) {
           secureNavigate("/verify-email", {
-            state: { from: currentPath, reason: "email_verification_required" },
+            state: {
+              from: currentPath,
+              reason: "email_verification_required",
+            },
           });
           return;
         }
 
         if (!u.phone_verified) {
           secureNavigate("/verify-phone", {
-            state: { from: currentPath, reason: "phone_verification_required" },
+            state: {
+              from: currentPath,
+              reason: "phone_verification_required",
+            },
           });
           return;
         }
@@ -165,7 +174,7 @@ const VerificationGuard = ({
         </div>
       </div>
     ),
-    []
+    [],
   );
 
   const AccessDeniedScreen = useCallback(
@@ -208,7 +217,7 @@ const VerificationGuard = ({
         </div>
       </div>
     ),
-    [sanitizeInput]
+    [sanitizeInput],
   );
 
   const PendingScreen = useMemo(
@@ -233,27 +242,36 @@ const VerificationGuard = ({
         </div>
       </div>
     ),
-    []
+    [],
   );
 
   if (loading) return LoadingScreen;
-
   if (redirectIfAuth && isAuthenticated) return null;
-
+  if (redirectIfAuth && !isAuthenticated) return children;
   if (requiresAuth && !isAuthenticated) return null;
-
   if (!requiresAuth) return children;
-
   if (!userValidation.valid) return null;
 
   const { sanitized: u } = userValidation;
+  const currentPath = validatePath(location.pathname);
+  const verificationPaths = ["/verify-email", "/verify-phone"];
 
   if (requiresAdmin && u.role !== "admin")
     return <AccessDeniedScreen role={u.role} />;
-  if (!requiresAdmin && (!u.email_verified || !u.phone_verified)) return null;
+  if (
+    !requiresAdmin &&
+    !u.email_verified &&
+    !verificationPaths.includes(currentPath)
+  )
+    return null;
+  if (
+    !requiresAdmin &&
+    u.email_verified &&
+    !u.phone_verified &&
+    currentPath !== "/verify-phone"
+  )
+    return null;
   if (requiresKYC && u.status !== "verified") return PendingScreen;
 
   return children;
-};
-
-export default VerificationGuard;
+}

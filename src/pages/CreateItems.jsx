@@ -49,7 +49,7 @@ export default function CreateItems() {
           { id: 3, name: "Buku" },
           { id: 4, name: "Perabotan" },
           { id: 5, name: "Peralatan" },
-        ]
+        ],
       );
     } catch {
       setCategories([
@@ -67,7 +67,7 @@ export default function CreateItems() {
     title,
     message,
     autoClose = true,
-    delay = 4000
+    delay = 4000,
   ) => {
     setNotification({ isOpen: true, type, title, message, autoClose, delay });
   };
@@ -135,7 +135,7 @@ export default function CreateItems() {
       Object.keys(formData).reduce((acc, key) => ({ ...acc, [key]: true }), {
         agreed: true,
         images: true,
-      })
+      }),
     );
 
     return Object.keys(newErrors).length === 0;
@@ -148,7 +148,7 @@ export default function CreateItems() {
         "error",
         "Validasi Gagal",
         "Silakan perbaiki isian formulir sebelum mengirim.",
-        false
+        false,
       );
       return;
     }
@@ -157,7 +157,7 @@ export default function CreateItems() {
       "loading",
       "Menambahkan Barang...",
       "Mohon tunggu, barang Anda sedang diproses.",
-      false
+      false,
     );
 
     setLoading(true);
@@ -184,7 +184,7 @@ export default function CreateItems() {
           "success",
           "Barang Berhasil Ditambahkan!",
           `"${formData.title}" telah ditambahkan ke daftar donasi Anda dan kini tersedia untuk diminta orang lain.`,
-          false
+          false,
         );
 
         setFormData({
@@ -204,7 +204,7 @@ export default function CreateItems() {
           "error",
           "Gagal Menambah Barang",
           data.error || data.message || "Gagal menambah barang",
-          false
+          false,
         );
         setErrors({ submit: data.error || data.message });
       }
@@ -327,7 +327,7 @@ export default function CreateItems() {
         "Maksimal 5 Foto",
         "Anda hanya bisa mengunggah maksimal 5 foto.",
         true,
-        3000
+        3000,
       );
       return;
     }
@@ -366,60 +366,74 @@ export default function CreateItems() {
   };
 
   const getInputClassName = (fieldName) => {
-    const baseClass = "w-full h-14 px-4 text-sm transition-all";
+    const baseClass =
+      "w-full h-12 sm:h-14 px-4 bg-slate-50 border rounded-xl text-sm sm:text-base text-slate-800 transition-all duration-300 outline-none placeholder:text-slate-400";
     if (errors[fieldName] && touched[fieldName]) {
-      return `${baseClass} input-error`;
+      return `${baseClass} border-red-300 bg-red-50/30 focus:border-red-500 focus:ring-4 focus:ring-red-500/10`;
     }
     if (touched[fieldName] && !errors[fieldName] && formData[fieldName]) {
-      return `${baseClass} input-success`;
+      return `${baseClass} border-emerald-300 focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10`;
     }
-    return `${baseClass} input-standard`;
+    return `${baseClass} border-slate-200 focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10 hover:border-slate-300`;
   };
 
   const getTextareaClassName = (fieldName) => {
-    const baseClass = "w-full px-4 py-3 text-sm transition-all resize-none";
+    const baseClass =
+      "w-full px-4 py-3 bg-slate-50 border rounded-xl text-sm sm:text-base text-slate-800 transition-all duration-300 outline-none placeholder:text-slate-400 resize-none";
     if (errors[fieldName] && touched[fieldName]) {
-      return `${baseClass} input-error`;
+      return `${baseClass} border-red-300 bg-red-50/30 focus:border-red-500 focus:ring-4 focus:ring-red-500/10`;
     }
     if (touched[fieldName] && !errors[fieldName] && formData[fieldName]) {
-      return `${baseClass} input-success`;
+      return `${baseClass} border-emerald-300 focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10`;
     }
-    return `${baseClass} input-standard`;
+    return `${baseClass} border-slate-200 focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10 hover:border-slate-300`;
   };
 
   const getDropAreaClassName = () => {
     const baseClass =
-      "relative border-2 border-dashed rounded-xl p-8 text-center transition-all duration-300 cursor-pointer group";
+      "relative border-2 border-dashed rounded-2xl p-6 sm:p-8 text-center transition-all duration-300 cursor-pointer group flex flex-col items-center justify-center min-h-[160px] sm:min-h-[200px]";
 
     if (dragActive) {
-      return `${baseClass} border-green-500 bg-green-50 scale-105 shadow-lg`;
+      return `${baseClass} border-emerald-500 bg-emerald-50 scale-[1.02] shadow-lg shadow-emerald-500/10`;
     }
-
     if (selectedImages.length > 0) {
-      return `${baseClass} border-green-500 bg-green-50 hover:bg-green-100`;
+      return `${baseClass} border-emerald-300 bg-emerald-50/30 hover:bg-emerald-50/60 hover:border-emerald-400`;
     }
-
     if (errors.images) {
-      return `${baseClass} border-red-500 bg-red-50`;
+      return `${baseClass} border-red-400 bg-red-50/30`;
     }
-
-    return `${baseClass} border-gray-400 hover:border-green-500 hover:bg-green-50 hover:scale-105 hover:shadow-lg`;
+    return `${baseClass} border-slate-300 hover:border-emerald-400 hover:bg-slate-50`;
   };
 
   if (!user) {
     return (
-      <div className="min-h-screen bg-gray-200 flex items-center justify-center">
-        <div className="text-center bg-white p-8 rounded-lg shadow-md">
-          <h2 className="text-2xl font-bold text-gray-900 mb-4">
-            Silakan masuk
+      <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
+        <div className="text-center bg-white p-8 sm:p-10 rounded-[2rem] shadow-xl shadow-slate-200/50 border border-slate-100 max-w-md w-full">
+          <div className="w-16 h-16 sm:w-20 sm:h-20 mx-auto mb-6 bg-slate-50 rounded-2xl flex items-center justify-center text-slate-400">
+            <svg
+              className="w-8 h-8 sm:w-10 sm:h-10 text-emerald-500"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24">
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={2}
+                d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"
+              />
+            </svg>
+          </div>
+          <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 mb-3">
+            Akses Terkunci
           </h2>
-          <p className="text-gray-600 mb-6">
-            Anda harus login untuk menambah barang.
+          <p className="text-sm sm:text-base text-slate-500 mb-8 font-medium">
+            Anda harus masuk terlebih dahulu untuk dapat menambahkan barang
+            donasi baru.
           </p>
           <button
             onClick={() => navigate("/sign-in")}
-            className="px-6 py-3 bg-green-700 text-white rounded-lg hover:bg-green-800 transition-colors cursor-pointer">
-            Masuk
+            className="w-full h-12 sm:h-14 bg-slate-900 text-white rounded-xl font-bold hover:bg-emerald-600 transition-colors shadow-md hover:shadow-lg active:scale-[0.98]">
+            Masuk Sekarang
           </button>
         </div>
       </div>
@@ -427,7 +441,7 @@ export default function CreateItems() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-200 py-8">
+    <div className="min-h-screen bg-slate-50 py-6 sm:py-12 px-4 sm:px-6 lg:px-8 font-sans text-slate-900">
       <NotificationModal
         isOpen={notification.isOpen}
         onClose={closeNotification}
@@ -438,303 +452,346 @@ export default function CreateItems() {
         autoCloseDelay={notification.delay}
       />
 
-      <div className="max-w-6xl mx-auto px-4">
-        <div className="mb-8">
-          <h1 className="text-4xl font-bold text-black mb-4">
+      <div className="max-w-6xl mx-auto">
+        <div className="mb-8 sm:mb-12 text-center sm:text-left">
+          <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight mb-3">
             Tambah Barang Baru
           </h1>
-          <p className="text-gray-600 text-lg">
-            Bagikan barang yang tidak terpakai kepada mereka yang membutuhkan
+          <p className="text-sm sm:text-base text-slate-500 font-medium">
+            Bagikan barang yang tidak terpakai kepada mereka yang membutuhkan.
           </p>
         </div>
 
-        <div className="bg-white rounded-2xl shadow-lg p-8">
+        <div className="bg-white rounded-[2rem] sm:rounded-[2.5rem] shadow-xl shadow-slate-200/40 p-5 sm:p-8 lg:p-12 border border-slate-100">
           <form onSubmit={handleSubmit}>
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-12">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-16">
               <div className="space-y-8">
-                <div className="border-b border-gray-200 pb-4">
-                  <h3 className="text-2xl font-semibold text-black">
+                <div>
+                  <h3 className="text-xl sm:text-2xl font-bold mb-1">
                     Informasi Barang
                   </h3>
-                  <p className="text-gray-600 mt-2">
+                  <p className="text-sm sm:text-base text-slate-500 font-medium mb-6">
                     Detail dasar tentang barang Anda
                   </p>
-                </div>
 
-                <div className="space-y-6">
-                  <div>
-                    <label className="block text-lg font-medium text-black mb-3 required-label">
-                      Nama Barang
-                    </label>
-                    <input
-                      type="text"
-                      name="title"
-                      value={formData.title}
-                      onChange={handleChange}
-                      onBlur={handleBlur}
-                      className={getInputClassName("title")}
-                      placeholder="Masukkan nama barang"
-                      required
-                    />
-                    {errors.title && touched.title && (
-                      <p className="mt-2 text-sm text-red-600 font-medium">
-                        {errors.title}
-                      </p>
-                    )}
-                  </div>
+                  <div className="space-y-5 sm:space-y-6">
+                    <div>
+                      <label className="block text-sm font-semibold text-slate-700 mb-2">
+                        Nama Barang <span className="text-red-500">*</span>
+                      </label>
+                      <input
+                        type="text"
+                        name="title"
+                        value={formData.title}
+                        onChange={handleChange}
+                        onBlur={handleBlur}
+                        className={getInputClassName("title")}
+                        placeholder="Contoh: Sepatu Sneakers Pria"
+                        required
+                      />
+                      {errors.title && touched.title && (
+                        <p className="mt-2 text-xs sm:text-sm text-red-500 font-semibold">
+                          {errors.title}
+                        </p>
+                      )}
+                    </div>
 
-                  <div>
-                    <label className="block text-lg font-medium text-black mb-3 required-label">
-                      Kategori
-                    </label>
-                    <select
-                      name="category_id"
-                      value={formData.category_id}
-                      onChange={handleChange}
-                      onBlur={handleBlur}
-                      className={getInputClassName("category_id")}
-                      required>
-                      <option value="">Pilih Kategori</option>
-                      {categories.map((cat) => (
-                        <option key={cat.id} value={cat.id}>
-                          {cat.name}
+                    <div>
+                      <label className="block text-sm font-semibold text-slate-700 mb-2">
+                        Kategori <span className="text-red-500">*</span>
+                      </label>
+                      <select
+                        name="category_id"
+                        value={formData.category_id}
+                        onChange={handleChange}
+                        onBlur={handleBlur}
+                        className={getInputClassName("category_id")}
+                        required>
+                        <option value="" disabled>
+                          Pilih Kategori
                         </option>
-                      ))}
-                    </select>
-                    {errors.category_id && touched.category_id && (
-                      <p className="mt-2 text-sm text-red-600 font-medium">
-                        {errors.category_id}
-                      </p>
-                    )}
-                  </div>
+                        {categories.map((cat) => (
+                          <option key={cat.id} value={cat.id}>
+                            {cat.name}
+                          </option>
+                        ))}
+                      </select>
+                      {errors.category_id && touched.category_id && (
+                        <p className="mt-2 text-xs sm:text-sm text-red-500 font-semibold">
+                          {errors.category_id}
+                        </p>
+                      )}
+                    </div>
 
-                  <div>
-                    <label className="block text-lg font-medium text-black mb-3 transition-all duration-300">
-                      Foto Barang (maksimal 5)
-                    </label>
-                    <div className="space-y-3">
-                      <div
-                        className={getDropAreaClassName()}
-                        onDragEnter={handleDragEnter}
-                        onDragLeave={handleDragLeave}
-                        onDragOver={handleDragOver}
-                        onDrop={handleDrop}>
-                        <input
-                          type="file"
-                          accept="image/*"
-                          multiple
-                          onChange={handleImageChange}
-                          className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
-                        />
+                    <div>
+                      <label className="block text-sm font-semibold text-slate-700 mb-2">
+                        Foto Barang{" "}
+                        <span className="text-slate-400 font-medium">
+                          (Maks. 5)
+                        </span>{" "}
+                        <span className="text-red-500">*</span>
+                      </label>
+                      <div className="space-y-4">
+                        <div
+                          className={getDropAreaClassName()}
+                          onDragEnter={handleDragEnter}
+                          onDragLeave={handleDragLeave}
+                          onDragOver={handleDragOver}
+                          onDrop={handleDrop}>
+                          <input
+                            type="file"
+                            accept="image/*"
+                            multiple
+                            onChange={handleImageChange}
+                            className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
+                          />
 
-                        {selectedImages.length > 0 ? (
-                          <div className="flex flex-wrap gap-4 justify-center mt-4">
-                            {imagePreviews.map((src, idx) => (
-                              <div
-                                key={idx}
-                                className="relative w-20 h-20 rounded-lg overflow-hidden border-2 border-green-300">
-                                <img
-                                  src={src}
-                                  alt={`Preview ${idx + 1}`}
-                                  className="w-full h-full object-cover"
-                                />
-                                <button
-                                  type="button"
-                                  onClick={() => removeImage(idx)}
-                                  className="absolute top-1 right-1 bg-red-500 text-white rounded-full w-5 h-5 flex items-center justify-center text-xs cursor-pointer"
-                                  title="Hapus">
-                                  ×
-                                </button>
+                          {selectedImages.length > 0 ? (
+                            <div className="flex flex-wrap gap-3 sm:gap-4 justify-center relative z-20 pointer-events-none">
+                              {imagePreviews.map((src, idx) => (
+                                <div
+                                  key={idx}
+                                  className="relative w-16 h-16 sm:w-20 sm:h-20 rounded-xl overflow-hidden border border-slate-200 shadow-sm group pointer-events-auto">
+                                  <img
+                                    src={src}
+                                    alt={`Preview ${idx + 1}`}
+                                    className="w-full h-full object-cover"
+                                  />
+                                  <button
+                                    type="button"
+                                    onClick={(e) => {
+                                      e.preventDefault();
+                                      removeImage(idx);
+                                    }}
+                                    className="absolute top-1 right-1 bg-red-500/90 text-white rounded-full w-5 h-5 flex items-center justify-center text-[10px] cursor-pointer opacity-0 group-hover:opacity-100 transition-opacity hover:bg-red-600"
+                                    title="Hapus">
+                                    ✕
+                                  </button>
+                                </div>
+                              ))}
+                            </div>
+                          ) : (
+                            <div className="space-y-3 pointer-events-none">
+                              <div className="w-12 h-12 sm:w-14 sm:h-14 bg-emerald-50 rounded-2xl flex items-center justify-center mx-auto transition-colors">
+                                <svg
+                                  className="w-6 h-6 sm:w-7 sm:h-7 text-emerald-500"
+                                  fill="none"
+                                  stroke="currentColor"
+                                  viewBox="0 0 24 24">
+                                  <path
+                                    strokeLinecap="round"
+                                    strokeLinejoin="round"
+                                    strokeWidth={2}
+                                    d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"
+                                  />
+                                </svg>
                               </div>
-                            ))}
-                          </div>
-                        ) : (
-                          <div className="space-y-4">
-                            <div className="w-16 h-16 bg-blue-100 rounded-xl flex items-center justify-center mx-auto group-hover:bg-blue-200 transition-colors">
-                              <svg
-                                className="w-8 h-8 text-blue-600"
-                                fill="none"
-                                stroke="currentColor"
-                                viewBox="0 0 24 24">
-                                <path
-                                  strokeLinecap="round"
-                                  strokeLinejoin="round"
-                                  strokeWidth={2}
-                                  d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"
-                                />
-                              </svg>
+                              <div>
+                                <p className="font-semibold text-slate-700 text-sm sm:text-base">
+                                  Tarik dan lepas foto di sini
+                                </p>
+                                <p className="text-xs sm:text-sm text-slate-500 mt-1 font-medium">
+                                  atau{" "}
+                                  <span className="text-emerald-600 font-semibold">
+                                    telusuri file
+                                  </span>
+                                </p>
+                                <p className="text-[11px] sm:text-xs text-slate-400 mt-2 font-medium">
+                                  PNG, JPG • Maks 5MB per foto
+                                </p>
+                              </div>
                             </div>
-                            <div>
-                              <p className="font-semibold text-gray-800 text-sm">
-                                Seret dan lepas foto di sini
-                              </p>
-                              <p className="text-xs text-gray-500 mt-2">
-                                atau{" "}
-                                <span className="text-green-600 font-medium">
-                                  telusuri file
-                                </span>
-                              </p>
-                              <p className="text-xs text-gray-400 mt-1">
-                                PNG, JPG • Maksimal 5MB per foto
-                              </p>
-                            </div>
+                          )}
+                        </div>
+
+                        {errors.images && (
+                          <div className="flex items-center mt-2 bg-red-50 p-3 rounded-lg border border-red-100">
+                            <svg
+                              className="w-4 h-4 text-red-500 mr-2 shrink-0"
+                              fill="none"
+                              stroke="currentColor"
+                              viewBox="0 0 24 24">
+                              <path
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                strokeWidth={2}
+                                d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
+                              />
+                            </svg>
+                            <p className="text-xs sm:text-sm text-red-600 font-semibold">
+                              {errors.images}
+                            </p>
                           </div>
                         )}
                       </div>
+                    </div>
 
-                      {errors.images && (
-                        <div className="flex items-center mt-2">
+                    <div>
+                      <label className="block text-sm font-semibold text-slate-700 mb-2">
+                        Kondisi Barang <span className="text-red-500">*</span>
+                      </label>
+                      <select
+                        name="condition_item"
+                        value={formData.condition_item}
+                        onChange={handleChange}
+                        className={getInputClassName("condition_item").replace(
+                          "border-red-300",
+                          "border-slate-200",
+                        )}>
+                        <option value="baru">Seperti Baru</option>
+                        <option value="baik">Kondisi Baik</option>
+                        <option value="layak">Layak Pakai</option>
+                      </select>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div className="space-y-8">
+                <div>
+                  <h3 className="text-xl sm:text-2xl font-bold mb-1">
+                    Detail Tambahan
+                  </h3>
+                  <p className="text-sm sm:text-base text-slate-500 font-medium mb-6">
+                    Informasi tambahan tentang barang Anda
+                  </p>
+
+                  <div className="space-y-5 sm:space-y-6">
+                    <div>
+                      <label className="block text-sm font-semibold text-slate-700 mb-2">
+                        Catatan Donatur{" "}
+                        <span className="text-slate-400 font-medium">
+                          (Opsional)
+                        </span>
+                      </label>
+                      <input
+                        type="text"
+                        name="donaturNotes"
+                        value={formData.donaturNotes}
+                        onChange={handleChange}
+                        onBlur={handleBlur}
+                        className={getInputClassName("donaturNotes")}
+                        placeholder="Contoh: Hanya bisa diambil akhir pekan"
+                      />
+                      {errors.donaturNotes && touched.donaturNotes && (
+                        <p className="mt-2 text-xs sm:text-sm text-red-500 font-semibold">
+                          {errors.donaturNotes}
+                        </p>
+                      )}
+                    </div>
+
+                    <div>
+                      <label className="block text-sm font-semibold text-slate-700 mb-2">
+                        Deskripsi Barang <span className="text-red-500">*</span>
+                      </label>
+                      <textarea
+                        name="description"
+                        value={formData.description}
+                        onChange={handleChange}
+                        onBlur={handleBlur}
+                        rows={6}
+                        className={getTextareaClassName("description")}
+                        placeholder="Jelaskan kondisi, ukuran, alasan donasi..."
+                        required
+                      />
+                      <div className="flex justify-between items-center mt-2">
+                        {errors.description && touched.description ? (
+                          <p className="text-xs sm:text-sm text-red-500 font-semibold">
+                            {errors.description}
+                          </p>
+                        ) : (
+                          <p className="text-xs sm:text-sm text-slate-400 font-medium">
+                            Minimal 10 karakter
+                          </p>
+                        )}
+                        <p
+                          className={`text-xs sm:text-sm font-semibold ${formData.description.length > 500 ? "text-red-500" : "text-slate-400"}`}>
+                          {formData.description.length}/500
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="pt-6 sm:pt-8 mt-6 sm:mt-8 border-t border-slate-100">
+                      <label className="flex items-start gap-3 cursor-pointer group mb-6">
+                        <div className="relative flex items-center justify-center shrink-0 mt-0.5">
+                          <input
+                            type="checkbox"
+                            id="terms"
+                            checked={agreed}
+                            onChange={(e) => {
+                              setAgreed(e.target.checked);
+                              if (errors.agreed) {
+                                setErrors({ ...errors, agreed: "" });
+                              }
+                            }}
+                            className="peer appearance-none w-5 h-5 border-2 border-slate-300 rounded-lg checked:bg-emerald-500 checked:border-emerald-500 transition-all cursor-pointer focus:outline-none focus:ring-4 focus:ring-emerald-500/20"
+                            required
+                          />
                           <svg
-                            className="w-4 h-4 text-red-500 mr-2"
+                            className="absolute w-3 h-3 text-white opacity-0 peer-checked:opacity-100 transition-opacity pointer-events-none"
                             fill="none"
                             stroke="currentColor"
                             viewBox="0 0 24 24">
                             <path
                               strokeLinecap="round"
                               strokeLinejoin="round"
-                              strokeWidth={2}
-                              d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
+                              strokeWidth={3}
+                              d="M5 13l4 4L19 7"
                             />
                           </svg>
-                          <p className="text-sm text-red-600 font-medium">
-                            {errors.images}
-                          </p>
                         </div>
-                      )}
-                    </div>
-                  </div>
-
-                  <div>
-                    <label className="block text-lg font-medium text-black mb-3 required-label">
-                      Kondisi Barang
-                    </label>
-                    <select
-                      name="condition_item"
-                      value={formData.condition_item}
-                      onChange={handleChange}
-                      className="w-full h-14 px-4 input-standard">
-                      <option value="baru">Seperti Baru</option>
-                      <option value="baik">Baik</option>
-                      <option value="layak">Layak Pakai</option>
-                    </select>
-                  </div>
-                </div>
-              </div>
-
-              <div className="space-y-8">
-                <div className="border-b border-gray-200 pb-4">
-                  <h3 className="text-2xl font-semibold text-black">
-                    Detail Tambahan
-                  </h3>
-                  <p className="text-gray-600 mt-2">
-                    Informasi tambahan tentang barang Anda
-                  </p>
-                </div>
-
-                <div className="space-y-6">
-                  <div>
-                    <label className="block text-lg font-medium text-black mb-3">
-                      Catatan Donatur
-                    </label>
-                    <input
-                      type="text"
-                      name="donaturNotes"
-                      value={formData.donaturNotes}
-                      onChange={handleChange}
-                      onBlur={handleBlur}
-                      className={getInputClassName("donaturNotes")}
-                      placeholder="Catatan atau instruksi khusus dari donatur"
-                    />
-                    {errors.donaturNotes && touched.donaturNotes && (
-                      <p className="mt-2 text-sm text-red-600 font-medium">
-                        {errors.donaturNotes}
-                      </p>
-                    )}
-                  </div>
-
-                  <div>
-                    <label className="block text-lg font-medium text-black mb-3 required-label">
-                      Deskripsi Barang
-                    </label>
-                    <textarea
-                      name="description"
-                      value={formData.description}
-                      onChange={handleChange}
-                      onBlur={handleBlur}
-                      rows={8}
-                      className={getTextareaClassName("description")}
-                      placeholder="Jelaskan barang Anda secara detail. Sertakan ukuran, warna, kondisi, dan informasi relevan lainnya..."
-                      required
-                    />
-                    <div className="flex justify-between items-center mt-2">
-                      {errors.description && touched.description ? (
-                        <p className="text-sm text-red-600 font-medium">
-                          {errors.description}
-                        </p>
-                      ) : (
-                        <p className="text-sm text-gray-500">
-                          Minimal 10 karakter
-                        </p>
-                      )}
-                      <p className="text-sm text-gray-400">
-                        {formData.description.length}/500
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="space-y-6 pt-6 border-t border-gray-200">
-                    <div className="flex items-start space-x-3">
-                      <input
-                        type="checkbox"
-                        id="terms"
-                        checked={agreed}
-                        onChange={(e) => {
-                          setAgreed(e.target.checked);
-                          if (errors.agreed) {
-                            setErrors({ ...errors, agreed: "" });
-                          }
-                        }}
-                        className="w-5 h-5 text-green-700 border-gray-300 rounded focus:ring-green-700 mt-1"
-                        required
-                      />
-                      <label
-                        htmlFor="terms"
-                        className="text-sm text-gray-700 leading-relaxed required-label">
-                        Saya menyetujui{" "}
-                        <Link
-                          to="/terms"
-                          className="text-green-700 hover:underline">
-                          Syarat & Ketentuan RESHARE
-                        </Link>{" "}
-                        dan memastikan barang ini adalah milik saya untuk
-                        didonasikan
+                        <span className="text-xs sm:text-sm text-slate-600 font-medium leading-relaxed select-none">
+                          Saya menyetujui{" "}
+                          <Link
+                            to="/terms"
+                            className="text-emerald-600 font-bold hover:text-emerald-700 hover:underline">
+                            Syarat & Ketentuan
+                          </Link>{" "}
+                          dan memastikan barang ini milik saya.
+                        </span>
                       </label>
-                    </div>
-                    {errors.agreed && (
-                      <p className="text-sm text-red-600 font-medium">
-                        {errors.agreed}
-                      </p>
-                    )}
-                    <div className="flex gap-4">
-                      <button
-                        type="button"
-                        onClick={() => navigate(-1)}
-                        className="flex-1 h-14 px-6 bg-gray-100 border-2 border-green-700 text-green-700 rounded-xl font-semibold hover:bg-gray-200 transition-colors cursor-pointer">
-                        Batal
-                      </button>
-                      <button
-                        type="submit"
-                        disabled={loading || !agreed}
-                        className="flex-1 h-14 px-6 bg-green-700 text-white rounded-xl font-semibold hover:bg-green-800 disabled:opacity-50 disabled:cursor-not-allowed transition-colors cursor-pointer">
-                        {loading ? (
-                          <div className="flex items-center justify-center space-x-3">
-                            <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
-                            <span>Menambah Barang...</span>
-                          </div>
-                        ) : (
-                          "Tambah Barang"
-                        )}
-                      </button>
+                      {errors.agreed && (
+                        <p className="text-xs sm:text-sm text-red-500 font-semibold mb-4 ml-8">
+                          {errors.agreed}
+                        </p>
+                      )}
+
+                      <div className="flex flex-col sm:flex-row gap-3 sm:gap-4">
+                        <button
+                          type="button"
+                          onClick={() => navigate(-1)}
+                          className="cursor-pointer w-full sm:w-1/3 h-12 sm:h-14 bg-white border-2 border-slate-200 text-slate-600 rounded-xl sm:rounded-2xl font-bold hover:bg-slate-50 hover:border-slate-300 transition-all active:scale-[0.98]">
+                          Batal
+                        </button>
+                        <button
+                          type="submit"
+                          disabled={loading || !agreed}
+                          className="cursor-pointer w-full sm:w-2/3 h-12 sm:h-14 bg-slate-900 text-white rounded-xl sm:rounded-2xl font-bold hover:bg-emerald-500 transition-all shadow-md shadow-slate-900/10 disabled:opacity-50 disabled:cursor-not-allowed active:scale-[0.98] flex items-center justify-center">
+                          {loading ? (
+                            <div className="flex items-center space-x-2">
+                              <svg
+                                className="animate-spin h-5 w-5 text-white"
+                                fill="none"
+                                viewBox="0 0 24 24">
+                                <circle
+                                  className="opacity-25"
+                                  cx="12"
+                                  cy="12"
+                                  r="10"
+                                  stroke="currentColor"
+                                  strokeWidth="4"></circle>
+                                <path
+                                  className="opacity-75"
+                                  fill="currentColor"
+                                  d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                              </svg>
+                              <span>Menyimpan...</span>
+                            </div>
+                          ) : (
+                            "Tambah Barang"
+                          )}
+                        </button>
+                      </div>
                     </div>
                   </div>
                 </div>

@@ -47,7 +47,7 @@ export default function EditItems() {
     (type, title, message, autoClose = true, delay = 4000) => {
       setNotification({ isOpen: true, type, title, message, autoClose, delay });
     },
-    []
+    [],
   );
 
   const fetchCategories = useCallback(async () => {
@@ -71,10 +71,7 @@ export default function EditItems() {
       setLoading(true);
       const { data } = await axios.get(`/api/items/${id}`);
       const itemData = data.item || data;
-
-      if (!itemData) {
-        throw new Error("Item not found");
-      }
+      if (!itemData) throw new Error("Item not found");
 
       setFormData({
         title: itemData.title || "",
@@ -88,16 +85,21 @@ export default function EditItems() {
         const imageArray = Array.isArray(itemData.images)
           ? itemData.images
           : JSON.parse(itemData.images);
-        setImagePreview(`/uploads/items/${imageArray[0]}`);
+        const rawPath = imageArray[0];
+        const cleanPath = rawPath.replace(/^\/+/, "");
+        setImagePreview(
+          cleanPath.startsWith("uploads/")
+            ? `/${cleanPath}`
+            : `/uploads/items/${cleanPath}`,
+        );
       }
-    } catch (error) {
-      console.error("Failed to fetch item:", error);
+    } catch {
       showNotification(
         "error",
         "Barang tidak ditemukan",
-        "Barang yang ingin diedit tidak ditemukan atau Anda tidak memiliki akses.",
+        "Akses ditolak atau item tidak ada.",
         true,
-        3000
+        3000,
       );
       setTimeout(() => navigate("/my-donations", { replace: true }), 3000);
     } finally {
@@ -153,7 +155,7 @@ export default function EditItems() {
 
     setErrors(newErrors);
     setTouched(
-      Object.keys(formData).reduce((acc, key) => ({ ...acc, [key]: true }), {})
+      Object.keys(formData).reduce((acc, key) => ({ ...acc, [key]: true }), {}),
     );
 
     return Object.keys(newErrors).length === 0;
@@ -195,7 +197,7 @@ export default function EditItems() {
         "error",
         "Validasi Gagal",
         "Silakan perbaiki isian formulir sebelum mengirim.",
-        false
+        false,
       );
       return;
     }
@@ -204,7 +206,7 @@ export default function EditItems() {
       "loading",
       "Menyimpan Perubahan...",
       "Mohon tunggu, perubahan barang sedang diproses.",
-      false
+      false,
     );
 
     setLoading(true);
@@ -237,12 +239,12 @@ export default function EditItems() {
           "success",
           "Barang berhasil diperbarui!",
           "Perubahan barang berhasil disimpan.",
-          false
+          false,
         );
         setTimeout(() => navigate("/my-donations", { replace: true }), 2000);
       } else {
         throw new Error(
-          data.error || data.message || "Gagal memperbarui barang"
+          data.error || data.message || "Gagal memperbarui barang",
         );
       }
     } catch (error) {
@@ -375,7 +377,7 @@ export default function EditItems() {
         "Gagal Membaca File",
         "Terjadi kesalahan saat membaca file gambar.",
         true,
-        3000
+        3000,
       );
     };
     reader.readAsDataURL(sanitizedFile);
@@ -571,7 +573,7 @@ export default function EditItems() {
                                   <p className="text-xs text-blue-600 mt-1">
                                     Ukuran:{" "}
                                     {(selectedImage.size / 1024 / 1024).toFixed(
-                                      2
+                                      2,
                                     )}{" "}
                                     MB
                                   </p>

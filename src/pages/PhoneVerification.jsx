@@ -1,15 +1,14 @@
-import React, { useState, useEffect, useCallback, useMemo } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import { motion } from "framer-motion";
 import { useNavigate } from "react-router-dom";
 import { toast } from "react-hot-toast";
 import { useAuth } from "../hooks/useAuth";
 
-const PhoneVerification = () => {
+export default function PhoneVerification() {
   const { user, clearAuth, refreshUserData } = useAuth();
   const navigate = useNavigate();
   const [step, setStep] = useState("input");
   const [phone, setPhone] = useState("");
-  const [countryCode, setCountryCode] = useState("+62");
   const [code, setCode] = useState("");
   const [loading, setLoading] = useState(false);
   const [timeLeft, setTimeLeft] = useState(0);
@@ -20,35 +19,27 @@ const PhoneVerification = () => {
     return input.slice(0, maxLength).replace(/[<>"'&]/g, "");
   }, []);
 
-  const secureRequest = useCallback(async (url, options = {}) => {
+  const publicRequest = useCallback(async (url, options = {}) => {
     const token =
       localStorage.getItem("token") || sessionStorage.getItem("token");
-    if (!token || token.length > 2000) throw new Error("Invalid token");
 
-    const secureHeaders = {
+    const headers = {
       "Content-Type": "application/json",
-      Authorization: `Bearer ${token}`,
       "X-Requested-With": "XMLHttpRequest",
       ...options.headers,
     };
 
+    if (token && token.length <= 2000) {
+      headers.Authorization = `Bearer ${token}`;
+    }
+
     return fetch(url, {
       ...options,
-      headers: secureHeaders,
+      headers,
       credentials: "same-origin",
       mode: "cors",
     });
   }, []);
-
-  const countryCodes = useMemo(
-    () => [
-      { code: "+62", flag: "🇮🇩", country: "ID" },
-      { code: "+1", flag: "🇺🇸", country: "US" },
-      { code: "+65", flag: "🇸🇬", country: "SG" },
-      { code: "+60", flag: "🇲🇾", country: "MY" },
-    ],
-    []
-  );
 
   const formatTime = useCallback((seconds) => {
     const mins = Math.floor(seconds / 60);
@@ -69,23 +60,32 @@ const PhoneVerification = () => {
       navigate("/verify-email", { replace: true });
       return;
     }
+
     if (user?.phone_verified) {
       navigate("/dashboard", { replace: true });
-      return;
     }
   }, [user, navigate]);
 
   useEffect(() => {
     let timer;
     if (timeLeft > 0) {
-      timer = setTimeout(() => setTimeLeft(timeLeft - 1), 1000);
+      timer = setTimeout(() => setTimeLeft((prev) => prev - 1), 1000);
     }
     return () => clearTimeout(timer);
   }, [timeLeft]);
 
+  const normalizePhone = useCallback((rawPhone) => {
+    let digits = String(rawPhone || "").replace(/\D/g, "");
+    if (digits.startsWith("0")) digits = digits.slice(1);
+    if (digits.startsWith("8")) digits = `62${digits}`;
+    if (!digits.startsWith("62")) digits = `62${digits}`;
+    return digits;
+  }, []);
+
   const handleSendCode = useCallback(
     async (e) => {
       e.preventDefault();
+
       const sanitizedPhone = sanitizeInput(phone.replace(/\D/g, ""), 15);
 
       if (!sanitizedPhone || sanitizedPhone.length < 8) {
@@ -97,17 +97,20 @@ const PhoneVerification = () => {
       setError("");
 
       try {
-        const response = await secureRequest("/api/auth/verify-phone/send", {
-          method: "POST",
-          body: JSON.stringify({ phone: `${countryCode}${sanitizedPhone}` }),
-        });
+        const response = await publicRequest(
+          `${import.meta.env.VITE_API_URL}/api/verification/verify-phone/send`,
+          {
+            method: "POST",
+            body: JSON.stringify({ phone: normalizePhone(sanitizedPhone) }),
+          },
+        );
 
         const data = await response.json();
 
         if (response.ok && data.success) {
           setStep("verify");
           setTimeLeft(300);
-          toast.success("Kode verifikasi telah dikirim via SMS");
+          toast.success("Kode verifikasi telah dikirim via WhatsApp");
         } else {
           setError(data.error || "Gagal mengirim kode verifikasi");
         }
@@ -118,12 +121,13 @@ const PhoneVerification = () => {
         setLoading(false);
       }
     },
-    [phone, countryCode, sanitizeInput, secureRequest]
+    [phone, sanitizeInput, publicRequest, normalizePhone],
   );
 
   const handleVerifyCode = useCallback(
     async (e) => {
       e.preventDefault();
+
       const sanitizedCode = sanitizeInput(code.replace(/\D/g, ""), 6);
 
       if (!sanitizedCode || sanitizedCode.length !== 6) {
@@ -135,25 +139,20 @@ const PhoneVerification = () => {
       setError("");
 
       try {
-        const response = await secureRequest("/api/auth/verify-phone/confirm", {
-          method: "POST",
-          body: JSON.stringify({
-            phone: `${countryCode}${sanitizeInput(
-              phone.replace(/\D/g, ""),
-              15
-            )}`,
-            code: sanitizedCode,
-          }),
-        });
+        const response = await publicRequest(
+          `${import.meta.env.VITE_API_URL}/api/verification/verify-phone/verify`,
+          {
+            method: "POST",
+            body: JSON.stringify({ code: sanitizedCode }),
+          },
+        );
 
         const data = await response.json();
 
         if (response.ok && data.success) {
           toast.success("Nomor telepon berhasil diverifikasi!");
           await refreshUserData();
-          setTimeout(() => {
-            navigate("/dashboard", { replace: true });
-          }, 1500);
+          setTimeout(() => navigate("/dashboard", { replace: true }), 1500);
         } else {
           setError(data.error || "Kode verifikasi tidak valid");
         }
@@ -164,15 +163,7 @@ const PhoneVerification = () => {
         setLoading(false);
       }
     },
-    [
-      code,
-      phone,
-      countryCode,
-      sanitizeInput,
-      secureRequest,
-      refreshUserData,
-      navigate,
-    ]
+    [code, sanitizeInput, publicRequest, refreshUserData, navigate],
   );
 
   const handleResendCode = useCallback(async () => {
@@ -181,11 +172,12 @@ const PhoneVerification = () => {
   }, [handleSendCode]);
 
   const handleUseOtherAccount = useCallback(() => {
-    clearAuth();
-    ["pendingVerificationEmail", "verificationTimestamp"].forEach((key) => {
+    const keys = ["token", "pendingVerificationEmail", "verificationTimestamp"];
+    keys.forEach((key) => {
       localStorage.removeItem(key);
       sessionStorage.removeItem(key);
     });
+    clearAuth();
     navigate("/sign-in", { replace: true });
   }, [clearAuth, navigate]);
 
@@ -243,14 +235,13 @@ const PhoneVerification = () => {
               />
             </svg>
           </motion.div>
-
           <h1 className="text-3xl font-bold text-slate-900 mb-2">
             Verifikasi Telepon
           </h1>
           <p className="text-slate-600 leading-relaxed">
             {step === "input"
               ? "Masukkan nomor telepon untuk keamanan akun"
-              : `Kami telah mengirim kode ke ${countryCode}${maskPhone(phone)}`}
+              : `Kami telah mengirim kode ke ${maskPhone(phone)}`}
           </p>
         </div>
 
@@ -283,30 +274,18 @@ const PhoneVerification = () => {
               <label className="block text-sm font-medium text-slate-700 mb-3">
                 Nomor Telepon
               </label>
-              <div className="flex space-x-3">
-                <select
-                  value={countryCode}
-                  onChange={(e) => setCountryCode(e.target.value)}
-                  className="w-24 px-3 py-4 border-2 border-slate-200 rounded-2xl focus:border-green-500 focus:ring-0 transition-colors font-medium">
-                  {countryCodes.map(({ code, flag }) => (
-                    <option key={code} value={code}>
-                      {flag} {code}
-                    </option>
-                  ))}
-                </select>
-                <input
-                  type="tel"
-                  value={phone}
-                  onChange={(e) =>
-                    setPhone(e.target.value.replace(/\D/g, "").slice(0, 15))
-                  }
-                  className="flex-1 px-4 py-4 border-2 border-slate-200 rounded-2xl focus:border-green-500 focus:ring-0 transition-colors font-medium"
-                  placeholder="81234567890"
-                  maxLength={15}
-                />
-              </div>
+              <input
+                type="tel"
+                value={phone}
+                onChange={(e) =>
+                  setPhone(e.target.value.replace(/\D/g, "").slice(0, 15))
+                }
+                className="w-full px-4 py-4 border-2 border-slate-200 rounded-2xl focus:border-green-500 focus:ring-0 transition-colors font-medium"
+                placeholder="81234567890"
+                maxLength={15}
+              />
               <p className="text-xs text-slate-500 mt-2 text-center">
-                Contoh: 81234567890 (tanpa awalan 0)
+                Contoh: 81234567890
               </p>
             </div>
 
@@ -322,7 +301,7 @@ const PhoneVerification = () => {
                   Mengirim Kode...
                 </div>
               ) : (
-                "Kirim Kode SMS"
+                "Kirim Kode WhatsApp"
               )}
             </motion.button>
           </form>
@@ -346,7 +325,7 @@ const PhoneVerification = () => {
                 autoComplete="off"
               />
               <p className="text-xs text-slate-500 mt-2 text-center">
-                Masukkan 6 digit kode yang dikirim via SMS
+                Masukkan 6 digit kode yang dikirim via WhatsApp
               </p>
             </div>
 
@@ -391,7 +370,6 @@ const PhoneVerification = () => {
                   Tunggu {formatTime(timeLeft)} untuk kirim ulang
                 </p>
               )}
-
               <button
                 type="button"
                 onClick={() => setStep("input")}
@@ -418,7 +396,6 @@ const PhoneVerification = () => {
             </svg>
             Verifikasi ini diperlukan untuk keamanan akun Anda
           </div>
-
           <button
             onClick={handleUseOtherAccount}
             className="w-full text-red-500 hover:text-red-700 transition-colors text-sm cursor-pointer">
@@ -428,6 +405,4 @@ const PhoneVerification = () => {
       </motion.div>
     </div>
   );
-};
-
-export default PhoneVerification;
+}

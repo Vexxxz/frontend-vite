@@ -3,7 +3,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { PageTransition } from "../hooks/PageTransition";
 import { pageVariants } from "../utils/PageTransition";
 
-const PageTransitions = ({ children }) => {
+export default function PageTransitions({ children }) {
   const { transitionType, location } = PageTransition();
 
   return (
@@ -29,6 +29,4 @@ const PageTransitions = ({ children }) => {
       </motion.div>
     </AnimatePresence>
   );
-};
-
-export default PageTransitions;
+}

@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { toast } from "react-hot-toast";
 
-const RequestItemModal = ({ isOpen, onClose, item }) => {
+export default function RequestItemModal({ isOpen, onClose, item }) {
   const [message, setMessage] = useState("");
   const [phone, setPhone] = useState("");
   const [loading, setLoading] = useState(false);
@@ -19,6 +19,7 @@ const RequestItemModal = ({ isOpen, onClose, item }) => {
 
     try {
       const token = localStorage.getItem("token");
+
       const response = await fetch("/api/requests/submit", {
         method: "POST",
         headers: {
@@ -69,6 +70,7 @@ const RequestItemModal = ({ isOpen, onClose, item }) => {
             exit={{ opacity: 0, scale: 0.9, y: 20 }}>
             <div className="flex items-center justify-between mb-6">
               <h3 className="text-xl font-bold text-gray-900">Minta Barang</h3>
+
               <button
                 onClick={onClose}
                 className="p-2 hover:bg-gray-100 rounded-full transition-colors">
@@ -94,8 +96,10 @@ const RequestItemModal = ({ isOpen, onClose, item }) => {
                   alt={item?.title}
                   className="w-12 h-12 object-cover rounded-lg"
                 />
+
                 <div>
                   <h4 className="font-semibold text-gray-900">{item?.title}</h4>
+
                   <p className="text-sm text-gray-600">{item?.location}</p>
                 </div>
               </div>
@@ -106,6 +110,7 @@ const RequestItemModal = ({ isOpen, onClose, item }) => {
                 <label className="block text-sm font-medium text-gray-700 mb-2">
                   Nomor WhatsApp <span className="text-red-500">*</span>
                 </label>
+
                 <input
                   type="tel"
                   value={phone}
@@ -120,6 +125,7 @@ const RequestItemModal = ({ isOpen, onClose, item }) => {
                 <label className="block text-sm font-medium text-gray-700 mb-2">
                   Pesan (Opsional)
                 </label>
+
                 <textarea
                   value={message}
                   onChange={(e) => setMessage(e.target.value)}
@@ -136,6 +142,7 @@ const RequestItemModal = ({ isOpen, onClose, item }) => {
                   className="flex-1 px-4 py-3 border border-gray-200 text-gray-700 rounded-xl hover:bg-gray-50 transition-colors">
                   Batal
                 </button>
+
                 <button
                   type="submit"
                   disabled={loading}
@@ -149,6 +156,4 @@ const RequestItemModal = ({ isOpen, onClose, item }) => {
       )}
     </AnimatePresence>
   );
-};
-
-export default RequestItemModal;
+}

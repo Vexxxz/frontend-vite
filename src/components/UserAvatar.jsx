@@ -1,6 +1,11 @@
 import React, { useState } from "react";
 
-const UserAvatar = ({ user, size = "md", className = "", onClick }) => {
+export default function UserAvatar({
+  user,
+  size = "md",
+  className = "",
+  onClick,
+}) {
   const [imageError, setImageError] = useState(false);
   const [imageLoading, setImageLoading] = useState(false);
 
@@ -50,6 +55,7 @@ const UserAvatar = ({ user, size = "md", className = "", onClick }) => {
             <div className="w-1/3 h-1/3 border-2 border-gray-400 border-t-green-700 rounded-full animate-spin"></div>
           </div>
         )}
+
         <img
           src={user.avatar}
           alt={user.username || user.full_name || "User"}
@@ -84,6 +90,4 @@ const UserAvatar = ({ user, size = "md", className = "", onClick }) => {
       )}
     </div>
   );
-};
-
-export default UserAvatar;
+}

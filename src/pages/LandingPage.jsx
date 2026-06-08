@@ -5,22 +5,22 @@ import { Typewriter } from "react-simple-typewriter";
 const STATUS_CONFIG = {
   available: {
     label: "Tersedia",
-    color: "bg-green-500",
+    color: "bg-emerald-500",
     textColor: "text-white",
   },
   requested: {
     label: "Diproses",
-    color: "bg-yellow-500",
+    color: "bg-amber-500",
     textColor: "text-white",
   },
   reserved: {
     label: "Diproses",
-    color: "bg-yellow-500",
+    color: "bg-amber-500",
     textColor: "text-white",
   },
   default: {
     label: "Tidak Tersedia",
-    color: "bg-gray-500",
+    color: "bg-slate-500",
     textColor: "text-white",
   },
 };
@@ -34,7 +34,7 @@ const FEATURES = [
   },
   {
     id: "feature-2",
-    title: "Mudah digunakan",
+    title: "Mudah Digunakan",
     desc: "Interface sederhana untuk donasi dan pencarian barang",
     icon: "M13 6a3 3 0 11-6 0 3 3 0 016 0zM18 8a2 2 0 11-4 0 2 2 0 014 0zM14 15a4 4 0 00-8 0v3h8v-3z",
   },
@@ -68,8 +68,15 @@ export default function LandingPage() {
     return diffInDays > 0
       ? `${diffInDays} hari yang lalu`
       : diffInHours > 0
-      ? `${diffInHours} jam yang lalu`
-      : "Baru saja";
+        ? `${diffInHours} jam yang lalu`
+        : "Baru saja";
+  };
+
+  const getImageUrl = (img) => {
+    if (!img) return "";
+    const imgStr = String(img);
+    if (imgStr.includes("http")) return imgStr;
+    return `http://127.0.0.1:5000/uploads/items/${imgStr.split("/").pop()}`;
   };
 
   useEffect(() => {
@@ -79,7 +86,7 @@ export default function LandingPage() {
           if (entry.isIntersecting)
             setVisibleElements((prev) => new Set([...prev, entry.target.id]));
         }),
-      { threshold: 0.1 }
+      { threshold: 0.1 },
     );
     return () => observerRef.current?.disconnect();
   }, []);
@@ -108,35 +115,29 @@ export default function LandingPage() {
     const [imageLoaded, setImageLoaded] = useState(false);
     const [imageError, setImageError] = useState(false);
     const statusInfo = STATUS_CONFIG[item.status] || STATUS_CONFIG.default;
-    const isDisabled = item.status !== "available";
+    const isDisabled = item.status !== "available" && item.status !== "active";
     const sanitizedTitle = sanitizeString(item.name || item.title, 50);
-    const sanitizedLocation = sanitizeString(item.location, 30);
+    const sanitizedLocation = sanitizeString(item.location || item.address, 30);
 
     return (
       <Link
         to={`/item/${item.id}`}
-        className={`group bg-gradient-to-br from-slate-50 to-slate-100 rounded-2xl overflow-hidden hover:shadow-2xl transition-all duration-300 border border-slate-200 hover:border-green-300 flex flex-col ${
-          isDisabled ? "opacity-75" : ""
-        }`}
-        style={{ minHeight: "280px" }}>
-        <div className="w-full h-32 sm:h-40 md:h-48 bg-slate-300 relative overflow-hidden">
-          <div className="absolute top-2 right-2 z-10">
+        className={`group bg-white rounded-2xl sm:rounded-3xl overflow-hidden shadow-sm hover:shadow-2xl hover:shadow-emerald-500/10 transition-all duration-500 border border-slate-100 flex flex-col ${
+          isDisabled ? "opacity-75 grayscale-30" : "hover:-translate-y-2"
+        }`}>
+        <div className="w-full aspect-4/3 bg-slate-100 relative overflow-hidden">
+          <div className="absolute top-2 right-2 sm:top-3 sm:right-3 z-20">
             <span
-              className={`px-2 py-1 text-xs font-medium rounded-full ${statusInfo.color} ${statusInfo.textColor}`}>
+              className={`px-2 py-1 sm:px-3 sm:py-1.5 text-[10px] sm:text-xs font-bold uppercase tracking-wider rounded-full backdrop-blur-md shadow-sm ${statusInfo.color} ${statusInfo.textColor}`}>
               {statusInfo.label}
             </span>
           </div>
-          {isDisabled && (
-            <div className="absolute inset-0 bg-gray-900/20 z-5"></div>
-          )}
           {item.images?.length > 0 && !imageError ? (
             <>
               <img
-                src={`/uploads/items/${item.images[0]}`}
+                src={getImageUrl(item.images[0])}
                 alt={sanitizedTitle}
-                className={`w-full h-full object-cover transition-transform duration-500 ${
-                  !isDisabled && "group-hover:scale-110"
-                }`}
+                className={`w-full h-full object-cover transition-transform duration-700 ${!isDisabled && "group-hover:scale-110"}`}
                 onLoad={() => setImageLoaded(true)}
                 onError={() => setImageError(true)}
                 loading="lazy"
@@ -146,9 +147,9 @@ export default function LandingPage() {
               )}
             </>
           ) : (
-            <div className="w-full h-full flex items-center justify-center text-slate-500">
+            <div className="w-full h-full flex items-center justify-center text-slate-300">
               <svg
-                className="w-12 h-12 sm:w-14 sm:h-14 md:w-16 md:h-16"
+                className="w-10 h-10 sm:w-16 sm:h-16"
                 fill="none"
                 stroke="currentColor"
                 viewBox="0 0 24 24">
@@ -161,19 +162,16 @@ export default function LandingPage() {
               </svg>
             </div>
           )}
-          <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
         </div>
-        <div className="p-3 sm:p-4 flex-1 flex flex-col justify-between">
+        <div className="p-3 sm:p-5 flex-1 flex flex-col justify-between relative bg-white">
           <div className="flex-1">
             <h3
-              className={`font-semibold text-slate-900 mb-2 text-sm sm:text-base md:text-lg leading-tight transition-colors line-clamp-2 ${
-                isDisabled ? "text-gray-600" : "group-hover:text-green-600"
-              }`}>
+              className={`font-bold text-slate-900 mb-1.5 sm:mb-2 text-sm sm:text-lg leading-snug line-clamp-2 transition-colors ${isDisabled ? "text-slate-600" : "group-hover:text-emerald-600"}`}>
               {sanitizedTitle}
             </h3>
-            <div className="flex items-start text-xs sm:text-sm text-slate-600 mb-2">
+            <div className="flex items-start text-[10px] sm:text-sm text-slate-500 mb-2 sm:mb-3">
               <svg
-                className="w-3 h-3 sm:w-4 sm:h-4 mr-1 mt-0.5 flex-shrink-0"
+                className="w-3.5 h-3.5 sm:w-4 sm:h-4 mr-1 sm:mr-1.5 shrink-0 text-emerald-500 mt-0.5"
                 fill="currentColor"
                 viewBox="0 0 20 20">
                 <path
@@ -183,40 +181,22 @@ export default function LandingPage() {
                 />
               </svg>
               <div className="flex-1 min-w-0">
-                <span className="block truncate text-xs sm:text-sm">
-                  {sanitizedLocation || "Lokasi belum diatur"}
+                <span className="block truncate font-medium">
+                  {sanitizedLocation.split(",")[0] || "Lokasi belum diatur"}
                 </span>
-                <span className="block text-xs text-slate-500">
+                <span className="block text-[9px] sm:text-[10px] md:text-xs mt-0.5 opacity-80">
                   {formatTime(item.created_at)}
                 </span>
               </div>
             </div>
           </div>
-          <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-200">
-            <span className="px-2 py-1 bg-lime-400 text-black text-xs font-medium rounded-full capitalize flex-shrink-0">
+          <div className="flex items-center justify-between pt-2.5 sm:pt-3 border-t border-slate-100">
+            <span className="px-2 py-1 sm:px-3 sm:py-1 bg-slate-100 text-slate-700 text-[9px] sm:text-[10px] md:text-xs font-bold rounded-full capitalize">
               {item.item_condition || item.condition_item || "Baik"}
             </span>
             <div
-              className={`flex items-center text-xs sm:text-sm font-medium transition-opacity ${
-                isDisabled
-                  ? "text-gray-500"
-                  : "text-green-600 opacity-0 group-hover:opacity-100"
-              }`}>
-              {isDisabled ? "Tidak Tersedia" : "Lihat Detail"}
-              <svg
-                className={`w-3 h-3 sm:w-4 sm:h-4 ml-1 transition-transform ${
-                  !isDisabled && "transform group-hover:translate-x-1"
-                }`}
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24">
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M9 5l7 7-7 7"
-                />
-              </svg>
+              className={`flex items-center text-[9px] sm:text-[10px] md:text-xs font-bold uppercase tracking-wider transition-all duration-300 ${isDisabled ? "text-slate-400" : "text-emerald-600 sm:opacity-0 sm:group-hover:opacity-100 sm:-translate-x-1 sm:group-hover:translate-x-0"}`}>
+              {isDisabled ? "Habis" : "Detail"}
             </div>
           </div>
         </div>
@@ -224,169 +204,130 @@ export default function LandingPage() {
     );
   };
 
+  const SkeletonCard = () => (
+    <div className="bg-white rounded-2xl sm:rounded-3xl overflow-hidden animate-pulse border border-slate-100 shadow-sm">
+      <div className="w-full aspect-4/3 bg-slate-200"></div>
+      <div className="p-3 sm:p-5 space-y-2 sm:space-y-3">
+        <div className="h-3 sm:h-5 bg-slate-200 rounded-full w-3/4"></div>
+        <div className="h-2.5 sm:h-4 bg-slate-200 rounded-full w-1/2"></div>
+        <div className="flex items-center justify-between pt-2.5 sm:pt-3">
+          <div className="h-4 sm:h-6 bg-slate-200 rounded-full w-12 sm:w-16"></div>
+          <div className="h-3 sm:h-5 bg-slate-200 rounded-full w-10 sm:w-12"></div>
+        </div>
+      </div>
+    </div>
+  );
+
   return (
-    <div className="min-h-screen bg-gray-200 font-inter">
-      <section className="relative h-screen flex flex-col">
-        <img
-          className="absolute inset-0 w-full h-full object-cover"
-          src="/assets/background.png"
-          alt="hero background"
-        />
-        <div className="absolute inset-0 bg-black/40"></div>
-        <header className="relative z-10 flex items-center justify-between p-6 lg:px-16 mt-7">
-          <Link
-            to="/"
-            className="text-4xl tracking-[3px] font-extrabold text-darkgreen hover:text-green-800 transition-colors">
-            RESHARE
-          </Link>
-          <div className="flex items-center space-x-4">
-            <Link
-              to="/sign-in"
-              className="px-6 py-2 bg-orange-500 hover:bg-orange-600 text-white font-semibold rounded-lg transition-colors">
-              Masuk
-            </Link>
-            <Link
-              to="/sign-up"
-              className="px-6 py-2 bg-orange-500 hover:bg-orange-600 text-white font-semibold rounded-lg transition-colors">
-              Daftar
-            </Link>
-          </div>
-        </header>
-        <div className="relative z-10 flex-1 flex items-center justify-center px-4">
-          <div className="text-center text-white max-w-[1042px]">
-            <h1 className="text-4xl md:text-6xl font-bold tracking-[0.03em] mb-8">
+    <div className="min-h-screen bg-slate-50 font-sans selection:bg-emerald-500 selection:text-white">
+      <section className="relative min-h-[90vh] flex items-center justify-center pt-20 overflow-hidden px-4 sm:px-6">
+        <div className="absolute inset-0 z-0">
+          <img
+            className="w-full h-full object-cover scale-105"
+            src="https://images.unsplash.com/photo-1488521787991-ed7bbaae773c?ixlib=rb-4.0.3&auto=format&fit=crop&w=2070&q=80"
+            alt="Charity"
+          />
+          <div className="absolute inset-0 bg-slate-900/70 backdrop-blur-[2px]"></div>
+          <div className="absolute inset-0 bg-gradient-to-t from-slate-50 via-transparent to-transparent"></div>
+        </div>
+
+        <div className="relative z-10 w-full max-w-5xl mx-auto flex flex-col items-center text-center mt-4 sm:mt-0">
+          <h1 className="text-3xl sm:text-5xl md:text-7xl font-bold text-white tracking-tight leading-[1.3] sm:leading-[1.1] mb-6 sm:mb-8 min-h-25 sm:min-h-40 flex items-center justify-center whitespace-pre-line w-full px-2">
+            <span>
               <Typewriter
                 words={[
                   "Barang Tidak Terpakai? Bagikan Saja!",
                   "Temukan Barang Gratis di Sekitar Anda",
+                  "Beri Kehidupan Kedua Untuk Barangmu",
                 ]}
-                loop
-                cursor
-                cursorStyle="_"
-                typeSpeed={60}
-                deleteSpeed={50}
-                delaySpeed={1200}
+                loop={0}
+                cursor={false}
+                typeSpeed={50}
+                deleteSpeed={30}
+                delaySpeed={2500}
               />
-            </h1>
-            <p className="text-xl mb-8 animate-fade-in-up">
-              Temukan dan bagikan barang dengan mudah
-            </p>
+              <span className="animate-pulse">_</span>
+            </span>
+          </h1>
+          <p className="text-sm sm:text-lg md:text-xl text-slate-300 mb-8 sm:mb-12 max-w-2xl font-medium leading-relaxed px-2 sm:px-0">
+            Banyak barang layak pakai sedang menunggu untuk dimanfaatkan
+            kembali. Mulai aksi kecilmu sekarang demi lingkungan yang lebih baik
+            dan berbagi dengan sesama.
+          </p>
+          <div className="flex items-center gap-5 w-full sm:w-auto px-4 sm:px-0">
             <Link
-              to="/sign-in"
-              className="inline-flex items-center px-6 py-3 bg-orange-500 hover:bg-orange-600 text-white font-medium rounded-lg text-xl transition-all duration-300 transform hover:scale-105 hover:shadow-lg active:scale-95">
-              <svg
-                className="w-5 h-5 mr-2 transition-transform duration-300"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24">
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M12 4v16m8-8H4"
-                />
-              </svg>
-              Mulai
+              to="/sign-up"
+              className="w-full sm:w-auto flex items-center justify-center px-6 py-3.5 sm:px-10 sm:py-4 bg-emerald-500 text-slate-900 text-sm sm:text-base font-bold rounded-full hover:bg-emerald-400 transition-all transform hover:scale-105 shadow-xl shadow-emerald-500/20 active:scale-95">
+              Mulai Donasi Sekarang
             </Link>
           </div>
         </div>
       </section>
 
-      <section className="py-8 px-4 bg-green-50">
+      <section className="py-12 sm:py-24 px-4 sm:px-6 relative z-20 -mt-12 sm:-mt-20">
         <div className="max-w-7xl mx-auto">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8 text-center">
-            {FEATURES.map((f) => (
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4 sm:gap-8">
+            {FEATURES.map((f, index) => (
               <div
                 key={f.id}
                 id={f.id}
                 data-animate
-                className={`transform transition-all duration-500 hover:scale-105 ${
+                className={`bg-white p-6 sm:p-10 rounded-2xl sm:rounded-3xl shadow-xl shadow-slate-200/50 border border-slate-100 transition-all duration-700 ease-out transform ${
                   visibleElements.has(f.id)
                     ? "opacity-100 translate-y-0"
-                    : "opacity-0 translate-y-6"
-                }`}>
-                <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                    : "opacity-0 translate-y-12"
+                }`}
+                style={{ transitionDelay: `${index * 150}ms` }}>
+                <div className="w-12 h-12 sm:w-16 sm:h-16 bg-emerald-50 rounded-2xl flex items-center justify-center mb-4 sm:mb-6 text-emerald-600">
                   <svg
-                    className="w-8 h-8 text-green-700"
-                    fill="currentColor"
-                    viewBox="0 0 20 20">
-                    <path d={f.icon} />
+                    className="w-6 h-6 sm:w-8 sm:h-8"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24">
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                      d={f.icon}
+                    />
                   </svg>
                 </div>
-                <h3 className="text-xl font-semibold text-green-700 mb-2">
+                <h3 className="text-lg sm:text-xl font-bold text-slate-900 mb-2 sm:mb-3">
                   {f.title}
                 </h3>
-                <p className="text-gray-600">{f.desc}</p>
+                <p className="text-sm sm:text-base text-slate-600 leading-relaxed font-medium">
+                  {f.desc}
+                </p>
               </div>
             ))}
           </div>
         </div>
       </section>
 
-      <section className="py-16 px-4 bg-white">
+      <section className="py-12 sm:py-24 px-4 sm:px-6 bg-white">
         <div className="max-w-7xl mx-auto">
-          <div className="flex justify-between items-center mb-12">
-            <h2
-              id="recent-title"
-              data-animate
-              className="text-3xl font-semibold">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between mb-8 sm:mb-16 gap-4">
+            <h2 className="text-3xl sm:text-4xl md:text-5xl font-black text-slate-900 tracking-tight">
               Donasi Terbaru
             </h2>
-            <Link to="/browse" className="text-darkgreen hover:text-green-800">
-              Lihat Semua →
+            <Link
+              to="/browse"
+              className="w-full sm:w-auto flex items-center justify-center px-5 py-2.5 sm:px-6 sm:py-3 bg-slate-100 text-slate-700 text-sm sm:text-base font-bold rounded-full hover:bg-slate-200 transition-colors">
+              Lihat Semua
             </Link>
           </div>
+
           {loading ? (
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4 sm:gap-6">
-              {Array(5)
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-6">
+              {Array(4)
                 .fill()
                 .map((_, i) => (
-                  <div
-                    key={i}
-                    className="bg-white rounded-lg shadow-md overflow-hidden animate-pulse">
-                    <div className="h-32 sm:h-40 md:h-48 bg-gray-300"></div>
-                    <div className="p-3 sm:p-4">
-                      <div className="h-3 sm:h-4 bg-gray-300 rounded mb-2"></div>
-                      <div className="h-2 sm:h-3 bg-gray-300 rounded w-3/4 mb-3"></div>
-                      <div className="flex items-center justify-between">
-                        <div className="h-4 sm:h-6 bg-gray-300 rounded-full w-12 sm:w-16"></div>
-                        <div className="h-6 sm:h-8 bg-gray-300 rounded w-16 sm:w-20"></div>
-                      </div>
-                    </div>
-                  </div>
+                  <SkeletonCard key={i} />
                 ))}
             </div>
-          ) : items.length === 0 ? (
-            <div className="text-center py-12">
-              <div className="w-24 h-24 bg-gray-200 rounded-full flex items-center justify-center mx-auto mb-4 transform transition-all duration-500 hover:scale-110">
-                <svg
-                  className="w-12 h-12 text-gray-400"
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24">
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"
-                  />
-                </svg>
-              </div>
-              <h3 className="text-xl font-semibold text-gray-700 mb-2">
-                Belum ada donasi
-              </h3>
-              <p className="text-gray-500 mb-4">
-                Jadilah yang pertama berbagi barang Anda!
-              </p>
-              <Link
-                to="/sign-in"
-                className="inline-block px-6 py-2 bg-green-700 text-white rounded-lg hover:bg-green-800">
-                Mulai Donasi
-              </Link>
-            </div>
           ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4 sm:gap-6">
-              {items.map((item) => (
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-6">
+              {items.slice(0, 8).map((item) => (
                 <ItemCard key={item.id} item={item} />
               ))}
             </div>

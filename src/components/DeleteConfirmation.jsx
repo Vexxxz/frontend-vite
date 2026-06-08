@@ -1,12 +1,12 @@
 import React from "react";
 
-const DeleteConfirmation = ({
+export default function DeleteConfirmation({
   isOpen,
   onClose,
   onConfirm,
   itemName,
   loading = false,
-}) => {
+}) {
   if (!isOpen) return null;
 
   return (
@@ -17,6 +17,7 @@ const DeleteConfirmation = ({
             <h3 className="text-lg font-semibold text-gray-900">
               Konfirmasi Hapus
             </h3>
+
             <button
               onClick={onClose}
               disabled={loading}
@@ -53,10 +54,12 @@ const DeleteConfirmation = ({
                 />
               </svg>
             </div>
+
             <div className="ml-4">
               <p className="text-sm text-gray-600">
                 Apakah Anda yakin ingin menghapus barang ini?
               </p>
+
               <p className="text-lg font-medium text-gray-900 mt-1">
                 "{itemName}"
               </p>
@@ -77,6 +80,7 @@ const DeleteConfirmation = ({
                   />
                 </svg>
               </div>
+
               <div className="ml-3">
                 <p className="text-sm text-yellow-800">
                   <strong>Peringatan:</strong> Tindakan ini tidak dapat
@@ -94,6 +98,7 @@ const DeleteConfirmation = ({
             className="cursor-pointer px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500 disabled:opacity-50 disabled:cursor-not-allowed transition-colors">
             Batal
           </button>
+
           <button
             onClick={onConfirm}
             disabled={loading}
@@ -112,6 +117,7 @@ const DeleteConfirmation = ({
                     r="10"
                     stroke="currentColor"
                     strokeWidth="4"></circle>
+
                   <path
                     className="opacity-75"
                     fill="currentColor"
@@ -127,6 +133,4 @@ const DeleteConfirmation = ({
       </div>
     </div>
   );
-};
-
-export default DeleteConfirmation;
+}

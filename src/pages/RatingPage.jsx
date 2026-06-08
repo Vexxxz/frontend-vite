@@ -37,7 +37,7 @@ export default function RatingPage() {
     } catch (error) {
       showNotification(
         "error",
-        error.response?.data?.error || "Gagal memuat data"
+        error.response?.data?.error || "Gagal memuat data",
       );
       setTimeout(() => navigate("/history"), 2000);
     } finally {
@@ -65,7 +65,7 @@ export default function RatingPage() {
         {
           rating,
           review: review.trim() || null,
-        }
+        },
       );
 
       if (data.success) {
@@ -229,7 +229,7 @@ export default function RatingPage() {
             } text-white px-6 py-4 rounded-2xl shadow-2xl flex items-center gap-3 backdrop-blur-sm`}>
             {notification.type === "success" ? (
               <svg
-                className="w-6 h-6 flex-shrink-0 animate-bounce"
+                className="w-6 h-6 shrink-0 animate-bounce"
                 fill="currentColor"
                 viewBox="0 0 20 20">
                 <path
@@ -240,7 +240,7 @@ export default function RatingPage() {
               </svg>
             ) : (
               <svg
-                className="w-6 h-6 flex-shrink-0"
+                className="w-6 h-6 shrink-0"
                 fill="currentColor"
                 viewBox="0 0 20 20">
                 <path
@@ -425,7 +425,7 @@ export default function RatingPage() {
                   <div className="text-center animate-in fade-in slide-in-from-top-2 duration-300">
                     <div
                       className={`inline-flex items-center gap-3 px-6 py-3 rounded-full ${getRatingColor(
-                        hoveredRating || rating
+                        hoveredRating || rating,
                       )} bg-opacity-10 border-2`}
                       style={{ borderColor: "currentColor" }}>
                       <span className="text-3xl font-bold">
@@ -493,7 +493,7 @@ export default function RatingPage() {
                   type="submit"
                   disabled={rating === 0 || submitting}
                   className="flex-1 px-8 py-4 bg-gradient-to-r from-green-500 via-emerald-500 to-teal-500 text-white rounded-2xl hover:from-green-600 hover:via-emerald-600 hover:to-teal-600 disabled:opacity-50 disabled:cursor-not-allowed transition-all font-bold text-lg shadow-lg hover:shadow-2xl transform hover:-translate-y-1 disabled:transform-none relative overflow-hidden group">
-                  <div className="absolute inset-0 bg-gradient-to-r from-white/0 via-white/20 to-white/0 transform -skew-x-12 translate-x-[-100%] group-hover:translate-x-[100%] transition-transform duration-1000"></div>
+                  <div className="absolute inset-0 bg-gradient-to-r from-white/0 via-white/20 to-white/0 transform -skew-x-12 translate-x-full group-hover:translate-x-full transition-transform duration-1000"></div>
                   {submitting ? (
                     <div className="flex items-center justify-center gap-3 relative z-10">
                       <div className="w-6 h-6 border-3 border-white border-t-transparent rounded-full animate-spin"></div>
@@ -511,7 +511,7 @@ export default function RatingPage() {
 
           <div className="mt-8 bg-gradient-to-r from-green-50 to-emerald-50 border-2 border-green-200 rounded-2xl p-6 shadow-lg backdrop-blur-sm">
             <div className="flex gap-4">
-              <div className="flex-shrink-0">
+              <div className="shrink-0">
                 <div className="w-12 h-12 bg-green-500 rounded-xl flex items-center justify-center shadow-md">
                   <svg
                     className="w-7 h-7 text-white"
@@ -538,7 +538,7 @@ export default function RatingPage() {
                   ].map((tip, i) => (
                     <li key={i} className="flex items-start gap-2 group">
                       <svg
-                        className="w-5 h-5 text-green-600 flex-shrink-0 mt-0.5 group-hover:scale-110 transition-transform"
+                        className="w-5 h-5 text-green-600 shrink-0 mt-0.5 group-hover:scale-110 transition-transform"
                         fill="currentColor"
                         viewBox="0 0 20 20">
                         <path

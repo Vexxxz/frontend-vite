@@ -1,4 +1,4 @@
-import React, { useMemo, useCallback } from "react";
+import React, { useMemo, useCallback, useEffect } from "react";
 import {
   BrowserRouter as Router,
   Routes,
@@ -39,35 +39,103 @@ import PhoneVerification from "./pages/PhoneVerification";
 import NotificationPage from "./pages/NotifPage";
 import AdminVerifications from "./pages/admin/VerificationDashboard";
 import RatingPage from "./pages/RatingPage";
+import Wishlist from "./pages/Wishlist";
+
+const HIDDEN_LAYOUT_PATHS = [
+  "/sign-in",
+  "/sign-up",
+  "/forgot-password",
+  "/reset-password",
+  "/verify-email",
+  "/verify-phone",
+];
+
+const MOTION_CONFIG = {
+  initial: { y: -100 },
+  animate: { y: 0 },
+  exit: { y: -100 },
+  transition: { duration: 0.3, ease: [0.25, 0.1, 0.25, 1] },
+};
+
+const TOASTER_CONFIG = {
+  position: "top-right",
+  toastOptions: {
+    duration: 4000,
+    success: { style: { background: "#10B981", color: "white" } },
+    error: { style: { background: "#EF4444", color: "white" } },
+  },
+};
+
+const ROUTE_CONFIG = {
+  guest: [{ path: "/", component: LandingPage }],
+  public: [
+    { path: "/about", component: AboutUs },
+    { path: "/browse", component: BrowseItems },
+    { path: "/item/:id", component: ItemDetails },
+    { path: "/user/:userId", component: UserProfile },
+    { path: "/terms", component: TermsAndConditions },
+    { path: "/privacy", component: PrivacyPolicy },
+  ],
+  auth: [
+    { path: "/sign-in", component: Login },
+    { path: "/sign-up", component: Register },
+    { path: "/forgot-password", component: ForgotPassword },
+    { path: "/reset-password", component: ResetPassword },
+  ],
+  verification: [
+    { path: "/verify-email", component: EmailVerification },
+    { path: "/verify-phone", component: PhoneVerification },
+  ],
+  protected: [
+    { path: "/dashboard", component: HomePageUser },
+    { path: "/home", component: HomePageUser },
+    { path: "/edit-profile", component: EditProfile },
+    { path: "/my-donations", component: MyDonations },
+    { path: "/approvals", component: ApprovalPage },
+    { path: "/history", component: History },
+    { path: "/notifications", component: NotificationPage },
+    { path: "/rate/:requestId", component: RatingPage },
+    { path: "/wishlist", component: Wishlist },
+  ],
+  kyc: [
+    { path: "/add-item", component: AddItems },
+    { path: "/edit-item/:id", component: EditItems },
+  ],
+  admin: [{ path: "/admin/verifications", component: AdminVerifications }],
+  redirects: [
+    { from: "/create-item", to: "/add-item" },
+    { from: "/edit-item", to: "/my-donations" },
+    { from: "/register", to: "/sign-up" },
+    { from: "/login", to: "/sign-in" },
+  ],
+};
 
 class ErrorBoundary extends React.Component {
   constructor(props) {
     super(props);
     this.state = { hasError: false, errorId: null };
   }
-
   static getDerivedStateFromError(error) {
-    const errorId = `error_${Date.now()}_${Math.random()
-      .toString(36)
-      .substr(2, 9)}`;
+    const errorId = `error_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
     return { hasError: true, error, errorId };
   }
-
   componentDidCatch(error, errorInfo) {
-    const sanitizedError = {
-      message:
-        typeof error?.message === "string"
-          ? error.message.slice(0, 200)
-          : "Unknown error",
-      stack:
-        typeof error?.stack === "string"
-          ? error.stack.slice(0, 500)
-          : "No stack trace",
-      errorId: this.state.errorId,
-    };
-    console.error("App Error:", sanitizedError, errorInfo);
+    console.error(
+      "App Error:",
+      {
+        message:
+          typeof error?.message === "string"
+            ? error.message.slice(0, 200)
+            : "Unknown error",
+        stack:
+          typeof error?.stack === "string"
+            ? error.stack.slice(0, 500)
+            : "No stack trace",
+        errorId: this.state.errorId,
+      },
+      errorInfo,
+    );
   }
-
   render() {
     if (this.state.hasError) {
       return (
@@ -76,7 +144,6 @@ class ErrorBoundary extends React.Component {
             <h2 className="text-2xl font-bold text-red-600 mb-4">
               Something went wrong
             </h2>
-            <p className="text-gray-600 mb-6">Silakan refresh halaman</p>
             <button
               onClick={() => window.location.reload()}
               className="px-4 py-2 bg-green-700 text-white rounded-lg hover:bg-green-800">
@@ -96,232 +163,147 @@ const NotFoundPage = () => (
       <h2 className="text-2xl font-bold text-gray-900 mb-4">
         Halaman Tidak Ditemukan
       </h2>
-      <p className="text-gray-600 mb-6">
-        Halaman yang kamu cari tidak tersedia.
-      </p>
-      <div className="space-y-3">
-        <button
-          onClick={() => window.history.back()}
-          className="w-full px-4 py-2 bg-green-700 text-white rounded-lg hover:bg-green-800 cursor-pointer">
-          Kembali
-        </button>
-        <a
-          href="/"
-          className="block w-full px-4 py-2 border border-green-700 text-green-700 rounded-lg hover:bg-green-50">
-          Ke Beranda
-        </a>
-      </div>
+      <button
+        onClick={() => window.history.back()}
+        className="w-full px-4 py-2 bg-green-700 text-white rounded-lg hover:bg-green-800 cursor-pointer">
+        Kembali
+      </button>
     </div>
   </div>
 );
 
+const PublicGuard = ({ children }) =>
+  localStorage.getItem("token") || sessionStorage.getItem("token") ? (
+    <Navigate to="/" replace />
+  ) : (
+    children
+  );
+
 const SecureRoute = ({ children, ...props }) => {
+  const token =
+    localStorage.getItem("token") || sessionStorage.getItem("token");
   const sanitizedProps = useMemo(() => {
     const safe = {};
-    Object.keys(props).forEach((key) => {
-      if (typeof props[key] === "boolean" || typeof props[key] === "string") {
-        safe[key] = props[key];
-      }
-    });
+    Object.keys(props).forEach(
+      (k) =>
+        (typeof props[k] === "boolean" || typeof props[k] === "string") &&
+        (safe[k] = props[k]),
+    );
     return safe;
   }, [props]);
-
-  return <VerificationGuard {...sanitizedProps}>{children}</VerificationGuard>;
+  return !token ? (
+    <Navigate to="/sign-in" replace />
+  ) : (
+    <VerificationGuard {...sanitizedProps}>{children}</VerificationGuard>
+  );
 };
 
 const AnimatedRoutes = () => {
   const location = useLocation();
-
-  const routeConfig = useMemo(() => {
-    const guestRoutes = [
-      { path: "/", component: LandingPage },
-      { path: "/terms", component: TermsAndConditions },
-      { path: "/privacy", component: PrivacyPolicy },
-      { path: "/about", component: AboutUs },
-    ];
-
-    const publicRoutes = [
-      { path: "/browse", component: BrowseItems },
-      { path: "/item/:id", component: ItemDetails },
-      { path: "/user/:userId", component: UserProfile },
-    ];
-
-    const authRoutes = [
-      { path: "/sign-in", component: Login },
-      { path: "/sign-up", component: Register },
-      { path: "/forgot-password", component: ForgotPassword },
-      { path: "/reset-password", component: ResetPassword },
-    ];
-
-    const verificationRoutes = [
-      { path: "/verify-email", component: EmailVerification },
-      { path: "/verify-phone", component: PhoneVerification },
-    ];
-
-    const protectedRoutes = [
-      { path: "/dashboard", component: HomePageUser },
-      { path: "/home", component: HomePageUser },
-      { path: "/edit-profile", component: EditProfile },
-      { path: "/my-donations", component: MyDonations },
-      { path: "/approvals", component: ApprovalPage },
-      { path: "/history", component: History },
-      { path: "/notifications", component: NotificationPage },
-      { path: "/rate/:requestId", component: RatingPage },
-    ];
-
-    const kycRoutes = [
-      { path: "/add-item", component: AddItems },
-      { path: "/edit-item/:id", component: EditItems },
-    ];
-
-    const adminRoutes = [
-      { path: "/admin/verifications", component: AdminVerifications },
-    ];
-
-    const redirects = [
-      { from: "/create-item", to: "/add-item" },
-      { from: "/edit-item", to: "/my-donations" },
-      { from: "/register", to: "/sign-up" },
-      { from: "/login", to: "/sign-in" },
-    ];
-
-    return {
-      guestRoutes,
-      publicRoutes,
-      authRoutes,
-      verificationRoutes,
-      protectedRoutes,
-      kycRoutes,
-      adminRoutes,
-      redirects,
-    };
-  }, []);
-
-  const securePathValidation = useCallback((path) => {
-    const validPathPattern = /^\/[a-zA-Z0-9\-_/:]*$/;
-    return (
-      typeof path === "string" &&
-      validPathPattern.test(path) &&
-      path.length < 100
-    );
-  }, []);
+  const securePathValidation = useCallback(
+    (p) =>
+      typeof p === "string" &&
+      /^\/[a-zA-Z0-9\-_/:]*$/.test(p) &&
+      p.length < 100,
+    [],
+  );
 
   return (
     <PageTransitions>
       <Routes location={location} key={location.pathname}>
-        {routeConfig.guestRoutes.map(({ path, component }) => {
-          const RouteComponent = component;
-          return (
-            securePathValidation(path) && (
+        {ROUTE_CONFIG.guest.map(
+          (r) =>
+            securePathValidation(r.path) && (
               <Route
-                key={path}
-                path={path}
+                key={r.path}
+                path={r.path}
                 element={
                   <VerificationGuard requiresAuth={false} redirectIfAuth={true}>
-                    <RouteComponent />
+                    <r.component />
                   </VerificationGuard>
                 }
               />
-            )
-          );
-        })}
-
-        {routeConfig.publicRoutes.map(({ path, component }) => {
-          const RouteComponent = component;
-          return (
-            securePathValidation(path) && (
-              <Route key={path} path={path} element={<RouteComponent />} />
-            )
-          );
-        })}
-
-        {routeConfig.authRoutes.map(({ path, component }) => {
-          const RouteComponent = component;
-          return (
-            securePathValidation(path) && (
+            ),
+        )}
+        {ROUTE_CONFIG.public.map(
+          (r) =>
+            securePathValidation(r.path) && (
+              <Route key={r.path} path={r.path} element={<r.component />} />
+            ),
+        )}
+        {ROUTE_CONFIG.auth.map(
+          (r) =>
+            securePathValidation(r.path) && (
               <Route
-                key={path}
-                path={path}
+                key={r.path}
+                path={r.path}
                 element={
-                  <GuestRoute>
-                    <RouteComponent />
-                  </GuestRoute>
+                  <PublicGuard>
+                    <GuestRoute>
+                      <r.component />
+                    </GuestRoute>
+                  </PublicGuard>
                 }
               />
-            )
-          );
-        })}
-
-        {routeConfig.verificationRoutes.map(({ path, component }) => {
-          const RouteComponent = component;
-          return (
-            securePathValidation(path) && (
-              <Route key={path} path={path} element={<RouteComponent />} />
-            )
-          );
-        })}
-
-        {routeConfig.protectedRoutes.map(({ path, component }) => {
-          const RouteComponent = component;
-          return (
-            securePathValidation(path) && (
+            ),
+        )}
+        {ROUTE_CONFIG.verification.map(
+          (r) =>
+            securePathValidation(r.path) && (
+              <Route key={r.path} path={r.path} element={<r.component />} />
+            ),
+        )}
+        {ROUTE_CONFIG.protected.map(
+          (r) =>
+            securePathValidation(r.path) && (
               <Route
-                key={path}
-                path={path}
+                key={r.path}
+                path={r.path}
                 element={
                   <SecureRoute>
-                    <RouteComponent />
+                    <r.component />
                   </SecureRoute>
                 }
               />
-            )
-          );
-        })}
-
-        {routeConfig.kycRoutes.map(({ path, component }) => {
-          const RouteComponent = component;
-          return (
-            securePathValidation(path) && (
+            ),
+        )}
+        {ROUTE_CONFIG.kyc.map(
+          (r) =>
+            securePathValidation(r.path) && (
               <Route
-                key={path}
-                path={path}
+                key={r.path}
+                path={r.path}
                 element={
                   <SecureRoute requiresKYC={true}>
-                    <RouteComponent />
+                    <r.component />
                   </SecureRoute>
                 }
               />
-            )
-          );
-        })}
-
-        {routeConfig.adminRoutes.map(({ path, component }) => {
-          const RouteComponent = component;
-          return (
-            securePathValidation(path) && (
+            ),
+        )}
+        {ROUTE_CONFIG.admin.map(
+          (r) =>
+            securePathValidation(r.path) && (
               <Route
-                key={path}
-                path={path}
+                key={r.path}
+                path={r.path}
                 element={
                   <SecureRoute requiresAdmin={true}>
-                    <RouteComponent />
+                    <r.component />
                   </SecureRoute>
                 }
               />
-            )
-          );
-        })}
-
-        {routeConfig.redirects.map(({ from, to }) =>
-          securePathValidation(from) && securePathValidation(to) ? (
-            <Route
-              key={from}
-              path={from}
-              element={<Navigate to={to} replace />}
-            />
-          ) : null
+            ),
         )}
-
+        {ROUTE_CONFIG.redirects.map((r) =>
+          securePathValidation(r.from) && securePathValidation(r.to) ? (
+            <Route
+              key={r.from}
+              path={r.from}
+              element={<Navigate to={r.to} replace />}
+            />
+          ) : null,
+        )}
         <Route path="*" element={<NotFoundPage />} />
       </Routes>
     </PageTransitions>
@@ -330,84 +312,33 @@ const AnimatedRoutes = () => {
 
 const AppLayout = ({ children }) => {
   const { loading } = useAuth();
-  const location = useLocation();
-
-  const hideNavbar = useMemo(
-    () =>
-      [
-        "/sign-in",
-        "/sign-up",
-        "/forgot-password",
-        "/reset-password",
-        "/verify-email",
-        "/verify-phone",
-        "/",
-      ].includes(location.pathname),
-    [location.pathname]
-  );
-
-  const hideFooter = useMemo(
-    () =>
-      [
-        "/sign-in",
-        "/sign-up",
-        "/forgot-password",
-        "/reset-password",
-        "/verify-email",
-        "/verify-phone",
-      ].includes(location.pathname),
-    [location.pathname]
-  );
-
-  const motionConfig = useMemo(
-    () => ({
-      initial: { y: -100 },
-      animate: { y: 0 },
-      exit: { y: -100 },
-      transition: { duration: 0.3, ease: [0.25, 0.1, 0.25, 1] },
-    }),
-    []
-  );
-
-  const toasterConfig = useMemo(
-    () => ({
-      position: "top-right",
-      toastOptions: {
-        duration: 4000,
-        success: { style: { background: "#10B981", color: "white" } },
-        error: { style: { background: "#EF4444", color: "white" } },
-      },
-    }),
-    []
-  );
-
+  const { pathname } = useLocation();
+  const isHidden = HIDDEN_LAYOUT_PATHS.includes(pathname);
+  useEffect(() => window.scrollTo(0, 0), [pathname]);
   return (
     <LoadingTransition isLoading={loading}>
       <div className="min-h-screen bg-gray-50">
         <AnimatePresence mode="wait">
-          {!hideNavbar && (
-            <motion.div key="navbar" {...motionConfig}>
+          {!isHidden && (
+            <motion.div key="navbar" {...MOTION_CONFIG}>
               <Navbar />
             </motion.div>
           )}
         </AnimatePresence>
-
-        <main className={hideNavbar ? "" : "pt-16"}>{children}</main>
-
+        <main className={isHidden ? "" : "pt-16"}>{children}</main>
         <AnimatePresence mode="wait">
-          {!hideFooter && (
+          {!isHidden && (
             <motion.div
               key="footer"
               initial={{ y: 100 }}
               animate={{ y: 0 }}
               exit={{ y: 100 }}
-              transition={motionConfig.transition}>
+              transition={MOTION_CONFIG.transition}>
               <Footer />
             </motion.div>
           )}
         </AnimatePresence>
-
-        <Toaster {...toasterConfig} />
+        <Toaster {...TOASTER_CONFIG} />
       </div>
     </LoadingTransition>
   );

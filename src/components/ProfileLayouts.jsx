@@ -1,7 +1,8 @@
 import React from "react";
 import { Link, useLocation } from "react-router-dom";
+import { motion } from "framer-motion";
 
-const ProfileLayout = ({ children, title }) => {
+export default function ProfileLayout({ children, title }) {
   const location = useLocation();
 
   const navigationItems = [
@@ -80,22 +81,31 @@ const ProfileLayout = ({ children, title }) => {
   ];
 
   return (
-    <div className="w-full bg-gray-100 min-h-screen py-8 pb-32">
+    <div className="w-full bg-gray-100 min-h-screen py-8 pb-32 overflow-hidden">
       <div className="max-w-6xl mx-auto px-4">
-        <div className="flex flex-col lg:flex-row gap-6">
-          <aside className="w-full lg:w-72 bg-white/50 rounded-2xl lg:rounded-l-2xl lg:rounded-r-none shadow-md">
+        <motion.div
+          initial={{ opacity: 0, y: -30 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.5, ease: "easeOut" }}
+          className="flex flex-col lg:flex-row gap-6 relative">
+          <aside className="w-full lg:w-72 bg-white/50 rounded-2xl lg:rounded-l-2xl lg:rounded-r-none shadow-md h-fit">
             <div className="p-6 lg:p-8">
               <nav className="space-y-2 lg:space-y-4">
                 {navigationItems.map((item) => (
                   <Link
                     key={item.path}
                     to={item.path}
-                    className={`flex items-center text-lg lg:text-xl font-medium py-2 lg:py-3 px-3 lg:px-4 border-l-4 transition-colors whitespace-nowrap rounded-r-lg ${
+                    className={`flex items-center text-lg lg:text-xl font-medium py-2 lg:py-3 px-3 lg:px-4 border-l-4 transition-all duration-300 ease-in-out whitespace-nowrap rounded-r-lg ${
                       location.pathname === item.path
-                        ? "text-green-700 border-green-700 bg-gray-200/50"
-                        : "text-black border-transparent hover:border-green-700 hover:bg-gray-100/30"
+                        ? "text-green-700 border-green-700 bg-gray-200/50 shadow-sm"
+                        : "text-black border-transparent hover:border-green-500 hover:bg-gray-100/60 hover:text-green-700 hover:translate-x-2"
                     }`}>
-                    <span className="mr-3 flex-shrink-0">{item.icon}</span>
+                    <span
+                      className={`mr-3 shrink-0 transition-transform duration-300 ${
+                        location.pathname === item.path ? "scale-110" : ""
+                      }`}>
+                      {item.icon}
+                    </span>
                     {item.label}
                   </Link>
                 ))}
@@ -104,19 +114,21 @@ const ProfileLayout = ({ children, title }) => {
           </aside>
 
           <main className="flex-1 bg-white rounded-2xl lg:rounded-r-2xl lg:rounded-l-none shadow-md min-h-[calc(100vh-200px)]">
-            <div className="p-6 lg:p-8 pb-24">
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ duration: 0.6, delay: 0.2 }}
+              className="p-6 lg:p-8 pb-24">
               {title && (
                 <h2 className="text-2xl lg:text-4xl tracking-wider font-semibold text-black mb-6 lg:mb-8">
                   {title}
                 </h2>
               )}
               <div className="w-full">{children}</div>
-            </div>
+            </motion.div>
           </main>
-        </div>
+        </motion.div>
       </div>
     </div>
   );
-};
-
-export default ProfileLayout;
+}

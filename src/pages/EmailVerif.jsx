@@ -4,7 +4,7 @@ import { useNavigate, useSearchParams, useLocation } from "react-router-dom";
 import { toast } from "react-hot-toast";
 import { useAuth } from "../hooks/useAuth";
 
-const EmailVerification = () => {
+export default function EmailVerification() {
   const [code, setCode] = useState("");
   const [isVerifying, setIsVerifying] = useState(false);
   const [isResending, setIsResending] = useState(false);
@@ -20,21 +20,14 @@ const EmailVerification = () => {
     return input.slice(0, maxLength).replace(/[<>"'&]/g, "");
   }, []);
 
-  const secureRequest = useCallback(async (url, options = {}) => {
-    const token =
-      localStorage.getItem("token") || sessionStorage.getItem("token");
-    if (!token || token.length > 2000) throw new Error("Invalid token");
-
-    const secureHeaders = {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${token}`,
-      "X-Requested-With": "XMLHttpRequest",
-      ...options.headers,
-    };
-
+  const publicRequest = useCallback(async (url, options = {}) => {
     return fetch(url, {
       ...options,
-      headers: secureHeaders,
+      headers: {
+        "Content-Type": "application/json",
+        "X-Requested-With": "XMLHttpRequest",
+        ...options.headers,
+      },
       credentials: "same-origin",
       mode: "cors",
     });
@@ -48,7 +41,7 @@ const EmailVerification = () => {
     const prefix = name.slice(0, 3);
     const suffix = name.length > 5 ? name.slice(-2) : "";
     const stars = "*".repeat(
-      Math.max(0, name.length - (prefix.length + suffix.length))
+      Math.max(0, name.length - (prefix.length + suffix.length)),
     );
     return `${prefix}${stars}${suffix}@${domain}`;
   }, []);
@@ -65,7 +58,7 @@ const EmailVerification = () => {
       () => location?.state?.email,
       () => "your email",
     ],
-    [searchParams, location]
+    [searchParams, location],
   );
 
   useEffect(() => {
@@ -78,7 +71,6 @@ const EmailVerification = () => {
           return false;
         }
       })?.() || "your email";
-
     setUserEmail(sanitizeInput(email, 100));
   }, [emailSources, sanitizeInput]);
 
@@ -94,33 +86,30 @@ const EmailVerification = () => {
     async (e) => {
       e.preventDefault();
       const sanitizedCode = sanitizeInput(code.replace(/\D/g, ""), 6);
-
       if (sanitizedCode.length !== 6) {
         toast.error("Kode verifikasi harus 6 digit");
         return;
       }
-
       setIsVerifying(true);
       try {
-        const response = await secureRequest("/api/verification/email/verify", {
-          method: "POST",
-          body: JSON.stringify({
-            code: sanitizedCode,
-            email: sanitizeInput(userEmail, 100),
-          }),
-        });
-
+        const response = await publicRequest(
+          `${import.meta.env.VITE_API_URL}/api/auth/verify-email`,
+          {
+            method: "POST",
+            body: JSON.stringify({ code: sanitizedCode }),
+          },
+        );
         const data = await response.json();
         if (data.success) {
           toast.success("Email berhasil diverifikasi!");
           localStorage.removeItem("pendingVerificationEmail");
           localStorage.removeItem("verificationTimestamp");
           sessionStorage.removeItem("pendingVerificationEmail");
-
           await refreshUserData();
-          setTimeout(() => {
-            navigate("/dashboard", { replace: true });
-          }, 1500);
+          setTimeout(() => navigate("/verify-phone", { replace: true }), 1500);
+        } else if (data.error === "Akun sudah terverifikasi") {
+          toast.success("Email sudah terverifikasi!");
+          setTimeout(() => navigate("/verify-phone", { replace: true }), 1500);
         } else {
           toast.error(data.error || "Kode verifikasi tidak valid");
         }
@@ -131,25 +120,27 @@ const EmailVerification = () => {
         setIsVerifying(false);
       }
     },
-    [code, userEmail, sanitizeInput, secureRequest, refreshUserData, navigate]
+    [code, sanitizeInput, publicRequest, refreshUserData, navigate],
   );
 
   const handleResendCode = useCallback(async () => {
     if (countdown > 0 || isResending) return;
-
     setIsResending(true);
     try {
-      const response = await secureRequest("/api/verification/email/send", {
-        method: "POST",
-        body: JSON.stringify({ email: sanitizeInput(userEmail, 100) }),
-      });
-
+      const response = await publicRequest(
+        `${import.meta.env.VITE_API_URL}/api/auth/resend-verification`,
+        {
+          method: "POST",
+          body: JSON.stringify({ email: sanitizeInput(userEmail, 100) }),
+        },
+      );
       if (response.ok) {
         toast.success("Kode verifikasi baru telah dikirim");
         setCountdown(60);
         setCode("");
       } else {
-        throw new Error(`${response.status}: ${response.statusText}`);
+        const data = await response.json();
+        toast.error(data.error || "Gagal mengirim ulang kode");
       }
     } catch (resendError) {
       console.error("Resend error:", resendError);
@@ -157,7 +148,7 @@ const EmailVerification = () => {
     } finally {
       setIsResending(false);
     }
-  }, [countdown, isResending, userEmail, sanitizeInput, secureRequest]);
+  }, [countdown, isResending, userEmail, sanitizeInput, publicRequest]);
 
   const handleUseOtherAccount = useCallback(() => {
     clearAuth();
@@ -222,7 +213,6 @@ const EmailVerification = () => {
               />
             </svg>
           </motion.div>
-
           <h1 className="text-3xl font-bold text-slate-900 mb-2">
             Verifikasi Email
           </h1>
@@ -307,7 +297,6 @@ const EmailVerification = () => {
             </svg>
             Verifikasi ini diperlukan untuk keamanan akun Anda
           </div>
-
           <button
             onClick={handleUseOtherAccount}
             className="w-full text-red-500 hover:text-red-700 transition-colors text-sm cursor-pointer">
@@ -317,6 +306,4 @@ const EmailVerification = () => {
       </motion.div>
     </div>
   );
-};
-
-export default EmailVerification;
+}

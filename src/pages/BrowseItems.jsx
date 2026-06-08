@@ -7,7 +7,10 @@ const STATUS_CONFIG = {
   active: { label: "Tersedia", color: "bg-green-500 text-white" },
   requested: { label: "Sedang Diproses", color: "bg-yellow-500 text-white" },
   completed: { label: "Sudah Diambil", color: "bg-gray-500 text-white" },
+  default: { label: "Tidak Tersedia", color: "bg-gray-500 text-white" },
 };
+
+const API_BASE_URL = "http://localhost:5000";
 
 export default function BrowseItems() {
   const { user } = useAuth();
@@ -51,6 +54,7 @@ export default function BrowseItems() {
   }, []);
 
   useEffect(() => {
+    let isMounted = true;
     (async () => {
       try {
         setLoading(true);
@@ -63,27 +67,52 @@ export default function BrowseItems() {
           params.append("limit", "20");
           params.append("page", filters.page);
 
+          if (filters.sortBy === "distance") {
+            try {
+              const position = await new Promise((resolve, reject) => {
+                navigator.geolocation.getCurrentPosition(resolve, reject);
+              });
+              params.append("lat", position.coords.latitude);
+              params.append("lng", position.coords.longitude);
+            } catch (err) {
+              alert("Izin lokasi ditolak. Menampilkan barang terbaru.", err);
+              setSearchParams((prev) => {
+                prev.set("sortBy", "newest");
+                return prev;
+              });
+              return;
+            }
+          }
+
           const { data } = await axios.get(`/api/items?${params}`);
-          setItems(data.items || []);
-          setPagination({
-            currentPage: data.pagination?.currentPage || 1,
-            totalPages: data.pagination?.totalPages || 1,
-            totalItems: data.pagination?.totalItems || 0,
-          });
+          if (isMounted) {
+            setItems(data.items || []);
+            setPagination({
+              currentPage: data.pagination?.currentPage || 1,
+              totalPages: data.pagination?.totalPages || 1,
+              totalItems: data.pagination?.totalItems || 0,
+            });
+          }
         });
       } catch {
-        setItems([]);
-        setPagination({ currentPage: 1, totalPages: 1, totalItems: 0 });
+        if (isMounted) {
+          setItems([]);
+          setPagination({ currentPage: 1, totalPages: 1, totalItems: 0 });
+        }
       } finally {
-        setLoading(false);
+        if (isMounted) setLoading(false);
       }
     })();
+    return () => {
+      isMounted = false;
+    };
   }, [
     filters.category,
     filters.condition,
     filters.page,
     filters.search,
     filters.sortBy,
+    setSearchParams,
   ]);
 
   const updateFilters = (newFilters) => {
@@ -115,8 +144,8 @@ export default function BrowseItems() {
     return days > 0
       ? `${days} hari yang lalu`
       : hours > 0
-      ? `${hours} jam yang lalu`
-      : "Baru saja";
+        ? `${hours} jam yang lalu`
+        : "Baru saja";
   };
 
   const handleItemClick = (item) => {
@@ -128,6 +157,16 @@ export default function BrowseItems() {
 
   const AuthModal = () => {
     if (!showAuthModal || !selectedItem) return null;
+
+    let imageUrl = "/images/placeholder.png";
+    if (selectedItem.images && selectedItem.images.length > 0) {
+      const img = selectedItem.images[0];
+      imageUrl = img.startsWith("http")
+        ? img
+        : img.startsWith("/uploads/")
+          ? `${API_BASE_URL}${img}`
+          : `${API_BASE_URL}/uploads/items/${img}`;
+    }
 
     return (
       <div
@@ -164,9 +203,12 @@ export default function BrowseItems() {
                 {selectedItem.images?.length > 0 ? (
                   <div className="relative">
                     <img
-                      src={`/uploads/items/${selectedItem.images[0]}`}
+                      src={imageUrl}
                       alt={selectedItem.title}
                       className="w-12 h-12 object-cover rounded-xl"
+                      onError={(e) => {
+                        e.target.src = "/images/placeholder.png";
+                      }}
                     />
                     <div className="absolute -top-1 -right-1 w-5 h-5 bg-green-500 rounded-full flex items-center justify-center">
                       <svg
@@ -213,7 +255,15 @@ export default function BrowseItems() {
                       />
                     </svg>
                     <span className="text-xs text-gray-500">
-                      {selectedItem.location || "Jakarta"}
+                      {selectedItem.location ||
+                        selectedItem.address ||
+                        selectedItem.User?.address ||
+                        selectedItem.user?.address ||
+                        selectedItem.User?.location ||
+                        selectedItem.user?.location ||
+                        selectedItem.User?.city ||
+                        selectedItem.user?.city ||
+                        "Jakarta"}
                     </span>
                   </div>
                 </div>
@@ -300,8 +350,18 @@ export default function BrowseItems() {
   const ItemCard = ({ item }) => {
     const [imageLoaded, setImageLoaded] = useState(false);
     const [imageError, setImageError] = useState(false);
-    const isDisabled = item.status !== "available";
+    const isDisabled = item.status !== "available" && item.status !== "active";
     const statusInfo = STATUS_CONFIG[item.status] || STATUS_CONFIG.default;
+
+    let imageUrl = "/images/placeholder.png";
+    if (item.images && item.images.length > 0) {
+      const img = item.images[0];
+      imageUrl = img.startsWith("http")
+        ? img
+        : img.startsWith("/uploads/")
+          ? `${API_BASE_URL}${img}`
+          : `${API_BASE_URL}/uploads/items/${img}`;
+    }
 
     const CardContent = () => (
       <div
@@ -322,13 +382,16 @@ export default function BrowseItems() {
           {item.images?.length > 0 && !imageError ? (
             <>
               <img
-                src={`/uploads/items/${item.images[0]}`}
+                src={imageUrl}
                 alt={item.title}
                 className={`w-full h-full object-cover transition-transform duration-500 ${
                   !isDisabled && "group-hover:scale-110"
                 }`}
                 onLoad={() => setImageLoaded(true)}
-                onError={() => setImageError(true)}
+                onError={() => {
+                  setImageError(true);
+                  setImageLoaded(true);
+                }}
                 loading="lazy"
               />
               {!imageLoaded && (
@@ -374,7 +437,15 @@ export default function BrowseItems() {
               </svg>
               <div className="flex-1 min-w-0">
                 <span className="block truncate text-sm">
-                  {item.location || "Lokasi belum diatur"}
+                  {item.location ||
+                    item.address ||
+                    item.User?.address ||
+                    item.user?.address ||
+                    item.User?.location ||
+                    item.user?.location ||
+                    item.User?.city ||
+                    item.user?.city ||
+                    "Lokasi belum diatur"}
                 </span>
                 <span className="block text-sm text-slate-500">
                   {formatTime(item.created_at)}
@@ -414,11 +485,11 @@ export default function BrowseItems() {
     );
 
     return user ? (
-      <Link to={`/item/${item.id}`}>
+      <Link to={`/item/${item.id}`} className="block h-full">
         <CardContent />
       </Link>
     ) : (
-      <div onClick={() => handleItemClick(item)}>
+      <div onClick={() => handleItemClick(item)} className="block h-full">
         <CardContent />
       </div>
     );
@@ -477,67 +548,106 @@ export default function BrowseItems() {
   return (
     <div className="pt-16 min-h-screen bg-gray-50">
       <div className="max-w-7xl mx-auto px-4 py-8">
-        <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 mb-8">
-          <div className="flex items-center justify-between mb-6">
+        <div className="bg-white rounded-2xl shadow-sm hover:shadow-md transition-all border border-gray-100 p-6 sm:p-8 mb-10 relative overflow-hidden">
+          <div className="absolute top-0 right-0 -mr-16 -mt-16 w-64 h-64 rounded-full bg-green-50/50 blur-3xl pointer-events-none"></div>
+
+          <div className="relative z-10 flex flex-col md:flex-row items-start md:items-center justify-between mb-8 gap-4">
             <div>
               <h1 className="text-3xl font-bold text-gray-900 mb-2">
                 Jelajahi Barang
               </h1>
-              <p className="text-gray-600">
-                Temukan barang yang kamu butuhkan dari donatur di sekitar
+              <p className="text-gray-600 font-medium">
+                Temukan barang yang kamu butuhkan dari donatur di sekitarmu
               </p>
             </div>
             {pagination.totalItems > 0 && (
-              <div className="text-right">
-                <p className="text-sm text-gray-500">Menampilkan</p>
-                <p className="text-lg font-semibold text-darkgreen">
-                  {pagination.totalItems} barang
-                </p>
+              <div className="bg-green-50 border border-green-100 px-4 py-2.5 rounded-xl text-center md:text-right shrink-0">
+                <span className="text-xs text-green-600 font-bold uppercase tracking-wider block mb-0.5">
+                  Total Ditemukan
+                </span>
+                <span className="text-xl font-extrabold text-green-700">
+                  {pagination.totalItems} Barang
+                </span>
               </div>
             )}
           </div>
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-end">
+
+          <div className="relative z-10 flex flex-col lg:grid lg:grid-cols-12 gap-4 lg:items-end">
             <div className="lg:col-span-3">
-              <label className="block text-sm font-medium text-gray-700 mb-2">
+              <label className="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-2 ml-1">
                 Kategori
               </label>
-              <select
-                value={filters.category}
-                onChange={(e) => handleFilter("category", e.target.value)}
-                className="w-full px-4 py-3 border border-gray-200 rounded-xl bg-white text-sm font-medium focus:outline-none focus:ring-2 focus:ring-darkgreen/20 focus:border-darkgreen transition-all">
-                <option value="">Semua Kategori</option>
-                {categories.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name}
-                  </option>
-                ))}
-              </select>
+              <div className="relative">
+                <select
+                  value={filters.category}
+                  onChange={(e) => handleFilter("category", e.target.value)}
+                  className="w-full px-4 py-3 border border-gray-200 rounded-xl bg-gray-50 text-gray-700 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-green-500/20 focus:border-green-500 focus:bg-white transition-all appearance-none cursor-pointer">
+                  <option value="">Semua Kategori</option>
+                  {categories.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name}
+                    </option>
+                  ))}
+                </select>
+                <div className="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none text-gray-400">
+                  <svg
+                    className="w-4 h-4"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24">
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                      d="M19 9l-7 7-7-7"
+                    />
+                  </svg>
+                </div>
+              </div>
             </div>
+
             <div className="lg:col-span-3">
-              <label className="block text-sm font-medium text-gray-700 mb-2">
+              <label className="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-2 ml-1">
                 Kondisi
               </label>
-              <select
-                value={filters.condition}
-                onChange={(e) => handleFilter("condition", e.target.value)}
-                className="w-full px-4 py-3 border border-gray-200 rounded-xl bg-white text-sm font-medium focus:outline-none focus:ring-2 focus:ring-darkgreen/20 focus:border-darkgreen transition-all">
-                <option value="">Semua Kondisi</option>
-                <option value="seperti baru">Seperti Baru</option>
-                <option value="baik">Baik</option>
-                <option value="perlu perbaikan">Perlu Perbaikan</option>
-              </select>
+              <div className="relative">
+                <select
+                  value={filters.condition}
+                  onChange={(e) => handleFilter("condition", e.target.value)}
+                  className="w-full px-4 py-3 border border-gray-200 rounded-xl bg-gray-50 text-gray-700 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-green-500/20 focus:border-green-500 focus:bg-white transition-all appearance-none cursor-pointer">
+                  <option value="">Semua Kondisi</option>
+                  <option value="seperti baru">Seperti Baru</option>
+                  <option value="baik">Baik</option>
+                  <option value="perlu perbaikan">Perlu Perbaikan</option>
+                </select>
+                <div className="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none text-gray-400">
+                  <svg
+                    className="w-4 h-4"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24">
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                      d="M19 9l-7 7-7-7"
+                    />
+                  </svg>
+                </div>
+              </div>
             </div>
+
             <div className="lg:col-span-4">
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                Cari Barang
+              <label className="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-2 ml-1">
+                Pencarian
               </label>
               <form onSubmit={handleSearch} className="relative">
                 <input
                   type="text"
-                  placeholder="Ketik nama barang yang dicari..."
+                  placeholder="Ketik nama barang..."
                   value={filters.search}
                   onChange={(e) => handleFilter("search", e.target.value)}
-                  className="w-full px-4 py-3 pl-12 border border-gray-200 rounded-xl bg-white text-sm focus:outline-none focus:ring-2 focus:ring-darkgreen/20 focus:border-darkgreen transition-all"
+                  className="w-full px-4 py-3 pl-11 border border-gray-200 rounded-xl bg-gray-50 text-gray-900 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-green-500/20 focus:border-green-500 focus:bg-white transition-all placeholder:text-gray-400"
                 />
                 <svg
                   className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400"
@@ -553,21 +663,18 @@ export default function BrowseItems() {
                 </svg>
               </form>
             </div>
-            <div className="lg:col-span-2 flex gap-2">
-              <select
-                value={filters.sortBy}
-                onChange={(e) => handleFilter("sortBy", e.target.value)}
-                className="flex-1 px-4 py-3 border border-gray-200 rounded-xl bg-white text-sm font-medium focus:outline-none focus:ring-2 focus:ring-darkgreen/20 focus:border-darkgreen transition-all">
-                <option value="newest">Terbaru</option>
-                <option value="oldest">Terlama</option>
-                <option value="distance">Terdekat</option>
-                <option value="popular">Terpopuler</option>
-              </select>
-              {hasFilters && (
-                <button
-                  onClick={handleReset}
-                  className="px-4 py-3 bg-gray-100 hover:bg-red-50 text-gray-600 hover:text-red-600 rounded-xl transition-all duration-200 flex items-center justify-center"
-                  title="Reset semua filter">
+
+            <div className="lg:col-span-2 flex gap-3 mt-2 lg:mt-0">
+              <div className="relative flex-1">
+                <select
+                  value={filters.sortBy}
+                  onChange={(e) => handleFilter("sortBy", e.target.value)}
+                  className="w-full px-4 py-3 border border-gray-200 rounded-xl bg-gray-50 text-gray-700 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-green-500/20 focus:border-green-500 focus:bg-white transition-all appearance-none cursor-pointer">
+                  <option value="newest">Terbaru</option>
+                  <option value="oldest">Terlama</option>
+                  <option value="distance">Terdekat</option>
+                </select>
+                <div className="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none text-gray-400">
                   <svg
                     className="w-4 h-4"
                     fill="none"
@@ -577,6 +684,26 @@ export default function BrowseItems() {
                       strokeLinecap="round"
                       strokeLinejoin="round"
                       strokeWidth={2}
+                      d="M3 4h13M3 8h9m-9 4h6m4 0l4-4m0 0l4 4m-4-4v12"
+                    />
+                  </svg>
+                </div>
+              </div>
+
+              {hasFilters && (
+                <button
+                  onClick={handleReset}
+                  className="shrink-0 w-12 h-11.5 bg-red-50 hover:bg-red-500 text-red-500 hover:text-white rounded-xl transition-all duration-300 flex items-center justify-center shadow-sm"
+                  title="Reset Filter">
+                  <svg
+                    className="w-5 h-5"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24">
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2.5}
                       d="M6 18L18 6M6 6l12 12"
                     />
                   </svg>
@@ -584,28 +711,32 @@ export default function BrowseItems() {
               )}
             </div>
           </div>
+
           {hasFilters && (
-            <div className="flex flex-wrap gap-2 mt-4 pt-4 border-t border-gray-100">
-              <span className="text-sm text-gray-500">Filter aktif:</span>
+            <div className="relative z-10 flex flex-wrap gap-2 mt-6 pt-5 border-t border-gray-100 items-center">
+              <span className="text-xs font-bold text-gray-400 uppercase tracking-wider mr-2">
+                Filter Aktif:
+              </span>
               {filters.search && (
-                <span className="px-3 py-1 bg-blue-50 text-blue-700 rounded-full text-sm font-medium">
+                <span className="px-3 py-1.5 bg-blue-50 text-blue-700 border border-blue-100 rounded-xl text-xs font-bold shadow-sm">
                   "{filters.search}"
                 </span>
               )}
               {filters.category && (
-                <span className="px-3 py-1 bg-green-50 text-green-700 rounded-full text-sm font-medium">
+                <span className="px-3 py-1.5 bg-green-50 text-green-700 border border-green-100 rounded-xl text-xs font-bold shadow-sm">
                   {categories.find((c) => c.id === filters.category)?.name ||
                     "Kategori"}
                 </span>
               )}
               {filters.condition && (
-                <span className="px-3 py-1 bg-yellow-50 text-yellow-700 rounded-full text-sm font-medium capitalize">
+                <span className="px-3 py-1.5 bg-yellow-50 text-yellow-700 border border-yellow-100 rounded-xl text-xs font-bold shadow-sm capitalize">
                   {filters.condition}
                 </span>
               )}
             </div>
           )}
         </div>
+
         {loading ? (
           <div className="flex flex-col items-center justify-center py-20">
             <div className="relative w-12 h-12 mb-4">

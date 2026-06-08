@@ -1,7 +1,7 @@
 import React from "react";
 import { motion } from "framer-motion";
 
-const LoadingTransition = ({ isLoading, children }) => {
+export default function LoadingTransition({ isLoading, children }) {
   if (isLoading) {
     return (
       <motion.div
@@ -12,9 +12,14 @@ const LoadingTransition = ({ isLoading, children }) => {
         <div className="text-center">
           <motion.div
             animate={{ rotate: 360 }}
-            transition={{ duration: 1, repeat: Infinity, ease: "linear" }}
+            transition={{
+              duration: 1,
+              repeat: Infinity,
+              ease: "linear",
+            }}
             className="w-12 h-12 border-4 border-green-700 border-t-transparent rounded-full mx-auto mb-4"
           />
+
           <motion.p
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
@@ -35,6 +40,4 @@ const LoadingTransition = ({ isLoading, children }) => {
       {children}
     </motion.div>
   );
-};
-
-export default LoadingTransition;
+}

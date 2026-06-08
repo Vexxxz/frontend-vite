@@ -27,15 +27,12 @@ const getApiBaseUrl = () => {
       hostname.includes("railway.app") ||
       (!hostname.includes("localhost") && !hostname.includes("127.0.0.1"));
     if (isProductionHost) return `${protocol}//${hostname}`;
-    return `${protocol}//${hostname}:${
-      import.meta.env.VITE_API_PORT || "5000"
-    }`;
+    return `${protocol}//${hostname}:${import.meta.env.VITE_API_PORT || "5000"}`;
   }
   return "";
 };
 
 axios.defaults.baseURL = getApiBaseUrl();
-axios.defaults.headers.common["Content-Type"] = "application/json";
 axios.defaults.timeout = 30000;
 
 let isInitializing = true;
@@ -98,6 +95,15 @@ const convertMysqlBooleans = (user) => {
   return converted;
 };
 
+const AUTH_ENDPOINTS = [
+  "/auth/login",
+  "/auth/register",
+  "/auth/forgot-password",
+  "/auth/reset-password",
+  "/auth/verify-email",
+  "/auth/resend-verification",
+];
+
 axios.interceptors.request.use(
   (config) => {
     const token =
@@ -106,26 +112,39 @@ axios.interceptors.request.use(
       config.headers.Authorization = `Bearer ${token}`;
     }
 
-    const authEndpoints = [
-      "/auth/login",
-      "/auth/register",
-      "/auth/forgot-password",
-      "/auth/reset-password",
-      "/auth/verify-email",
-      "/auth/resend-verification",
-    ];
-    config.isAuthRequest = authEndpoints.some((endpoint) =>
-      config.url?.includes(endpoint)
+    config.isAuthRequest = AUTH_ENDPOINTS.some((endpoint) =>
+      config.url?.includes(endpoint),
     );
 
-    if (config.url?.includes("/upload") || config.data instanceof FormData) {
-      config.timeout = 60000;
+    if (config.data instanceof FormData) {
       delete config.headers["Content-Type"];
+      delete config.headers.common?.["Content-Type"];
+      config.timeout = 60000;
+    } else {
+      config.headers["Content-Type"] = "application/json";
     }
+
     return config;
   },
-  (error) => Promise.reject(error)
+  (error) => Promise.reject(error),
 );
+
+const AUTH_PAGES = [
+  "/sign-in",
+  "/sign-up",
+  "/forgot-password",
+  "/reset-password",
+  "/verify-email",
+];
+
+const PUBLIC_PAGES = [
+  "/",
+  "/browse",
+  "/terms",
+  "/privacy",
+  "/about",
+  "/contact",
+];
 
 axios.interceptors.response.use(
   (response) => {
@@ -140,24 +159,9 @@ axios.interceptors.response.use(
       !isInitializing
     ) {
       const currentPath = window.location.pathname;
-      const authPages = [
-        "/sign-in",
-        "/sign-up",
-        "/forgot-password",
-        "/reset-password",
-        "/verify-email",
-      ];
-      const publicPages = [
-        "/",
-        "/browse",
-        "/terms",
-        "/privacy",
-        "/about",
-        "/contact",
-      ];
       const isProtectedPage =
-        !authPages.includes(currentPath) &&
-        !publicPages.includes(currentPath) &&
+        !AUTH_PAGES.includes(currentPath) &&
+        !PUBLIC_PAGES.includes(currentPath) &&
         !currentPath.startsWith("/item/") &&
         !currentPath.startsWith("/category/");
 
@@ -170,7 +174,7 @@ axios.interceptors.response.use(
       }
     }
     return Promise.reject(error);
-  }
+  },
 );
 
 const AuthProvider = ({ children }) => {
@@ -242,17 +246,16 @@ const AuthProvider = ({ children }) => {
       setUser(processedUser);
       setIsAuthenticated(true);
 
-      const rememberMe = secureStorage.getItem("rememberMe", true) === "true";
-      secureStorage.setItem("user", JSON.stringify(processedUser), rememberMe);
+      secureStorage.setItem("user", JSON.stringify(processedUser), true);
 
       if (token) {
-        secureStorage.setItem("token", token, rememberMe);
+        secureStorage.setItem("token", token, true);
         axios.defaults.headers.common["Authorization"] = `Bearer ${token}`;
       }
 
       return processedUser;
     },
-    [processAvatarUrl]
+    [processAvatarUrl],
   );
 
   const verifyToken = useCallback(async () => {
@@ -262,7 +265,7 @@ const AuthProvider = ({ children }) => {
       setAuthError(null);
       return { success: true, user: processedUser };
     } catch {
-      return { success: false, error: "Token verification failed" };
+      return { success: false, error: "Gagal memverifikasi token masuk" };
     }
   }, [updateUserState]);
 
@@ -278,7 +281,7 @@ const AuthProvider = ({ children }) => {
         if (sessionInfo.loginAttempts >= sessionInfo.maxLoginAttempts) {
           return {
             success: false,
-            error: "Too many login attempts. Please try again later.",
+            error: "Batas percobaan login habis. Silakan coba lagi nanti ya.",
           };
         }
 
@@ -288,7 +291,7 @@ const AuthProvider = ({ children }) => {
         };
         const response = await axios.post(
           "/api/auth/login",
-          sanitizedCredentials
+          sanitizedCredentials,
         );
         const {
           token,
@@ -301,7 +304,7 @@ const AuthProvider = ({ children }) => {
           return {
             success: true,
             needsVerification: true,
-            message: message || "Email verification required",
+            message: message || "Email kamu perlu diverifikasi dulu nih",
             user: loggedUser,
           };
         }
@@ -312,7 +315,7 @@ const AuthProvider = ({ children }) => {
             secureStorage.setItem(
               "savedEmail",
               sanitizedCredentials.email,
-              true
+              true,
             );
 
           const processedUser = updateUserState(loggedUser, token);
@@ -327,31 +330,45 @@ const AuthProvider = ({ children }) => {
             success: true,
             token,
             user: processedUser,
-            message: message || "Login successful",
+            message: message || "Berhasil masuk",
           };
         }
 
-        throw new Error(message || "Invalid response from server");
+        let errObj = new Error(message || "Respon dari server bermasalah");
+        errObj.response = response;
+        throw errObj;
       } catch (loginError) {
+        const backendError = loginError.response?.data?.error;
+        const backendCode = loginError.response?.data?.code;
+
         const errorMessages = {
-          401: "Invalid email or password",
-          403: "Account is pending verification or has been suspended",
-          429: "Too many login attempts. Please try again later",
-          NETWORK_ERROR: "Network error. Please check your connection",
+          401: "Email atau password salah. Coba cek lagi ya.",
+          403:
+            backendError ||
+            "Akun kamu belum diverifikasi atau sedang ditangguhkan.",
+          429: "Terlalu banyak nyoba login. Tunggu beberapa saat lagi ya.",
+          NETWORK_ERROR:
+            "Gagal terhubung ke jaringan. Periksa koneksi internet kamu.",
         };
 
         const errorMessage =
+          backendError ||
           errorMessages[loginError.response?.status] ||
           errorMessages[loginError.code] ||
-          loginError.response?.data?.error ||
           loginError.response?.data?.message ||
-          "Login failed";
+          "Gagal login, ada masalah pada sistem.";
 
         setAuthError(sanitizeInput(errorMessage, 200));
-        return { success: false, error: errorMessage };
+        return {
+          success: false,
+          code:
+            backendCode ||
+            (loginError.response?.status === 403 ? "FORBIDDEN" : "AUTH_ERROR"),
+          error: errorMessage,
+        };
       }
     },
-    [sessionInfo.loginAttempts, sessionInfo.maxLoginAttempts, updateUserState]
+    [sessionInfo.loginAttempts, sessionInfo.maxLoginAttempts, updateUserState],
   );
 
   const updateUser = useCallback(
@@ -364,12 +381,11 @@ const AuthProvider = ({ children }) => {
         if (newUserData.avatar)
           newUserData.avatar = processAvatarUrl(newUserData.avatar);
 
-        const rememberMe = secureStorage.getItem("rememberMe", true) === "true";
-        secureStorage.setItem("user", JSON.stringify(newUserData), rememberMe);
+        secureStorage.setItem("user", JSON.stringify(newUserData), true);
         return newUserData;
       });
     },
-    [processAvatarUrl]
+    [processAvatarUrl],
   );
 
   const refreshUserData = useCallback(async () => {
@@ -378,7 +394,7 @@ const AuthProvider = ({ children }) => {
       const processedUser = updateUserState(response.data.user);
       return { success: true, user: processedUser };
     } catch {
-      return { success: false, error: "Failed to refresh user data" };
+      return { success: false, error: "Gagal memperbarui data pengguna" };
     }
   }, [updateUserState]);
 
@@ -389,7 +405,7 @@ const AuthProvider = ({ children }) => {
           setAuthError(null);
           const formData = new FormData();
 
-          [
+          const textFields = [
             "email",
             "password",
             "confirmPassword",
@@ -397,19 +413,23 @@ const AuthProvider = ({ children }) => {
             "gender",
             "identityNumber",
             "address",
-          ].forEach((field) => {
-            if (userData[field]) {
-              formData.append(
-                field,
-                field === "dateOfBirth"
-                  ? new Date(userData.dateOfBirth).toISOString().split("T")[0]
-                  : userData[field]
-              );
+          ];
+
+          textFields.forEach((field) => {
+            if (userData[field] !== undefined && userData[field] !== "") {
+              formData.append(field, userData[field]);
             }
           });
 
+          if (userData.dateOfBirth) {
+            formData.append(
+              "dateOfBirth",
+              new Date(userData.dateOfBirth).toISOString().split("T")[0],
+            );
+          }
+
           if (!userData.ktpFile || !userData.selfieFile)
-            throw new Error("KTP and Selfie files are required");
+            throw new Error("Foto KTP dan Selfie wajib diunggah ya");
 
           formData.append("ktpUpload", userData.ktpFile);
           formData.append("selfieUpload", userData.selfieFile);
@@ -429,7 +449,7 @@ const AuthProvider = ({ children }) => {
                 needsVerification: true,
                 message:
                   message ||
-                  "Registration successful. Please check your email for verification.",
+                  "Pendaftaran berhasil! Cek kotak masuk email kamu buat verifikasi ya.",
                 email: userData.email,
               };
             }
@@ -446,27 +466,24 @@ const AuthProvider = ({ children }) => {
                 success: true,
                 needsVerification: false,
                 user: newUser,
-                message: message || "Registration and login successful.",
+                message: message || "Pendaftaran dan login berhasil.",
               };
             }
           }
 
-          throw new Error(message || "Registration failed");
+          throw new Error(message || "Gagal mendaftar");
         } catch (registerError) {
+          const errorData = registerError.response?.data;
           const errorMessage =
-            registerError.response?.status === 409 ||
-            registerError.response?.data?.error?.includes("already")
-              ? "Email sudah terdaftar. Silakan login atau lakukan verifikasi email jika belum."
-              : registerError.response?.data?.error ||
-                registerError.response?.data?.message ||
-                registerError.message ||
-                "Registration failed";
+            errorData?.error ||
+            registerError.message ||
+            "Gagal melakukan pendaftaran akun baru.";
 
           setAuthError(sanitizeInput(errorMessage, 200));
           return {
             success: false,
             error: errorMessage,
-            isEmailExists: registerError.response?.status === 409,
+            field: errorData?.field || null,
           };
         }
       },
@@ -491,13 +508,13 @@ const AuthProvider = ({ children }) => {
           const response = await axios.put(
             "/api/users/profile",
             profileData,
-            config
+            config,
           );
           updateUser(response.data.user);
           return {
             success: true,
             user: response.data.user,
-            message: response.data.message || "Profile updated successfully",
+            message: response.data.message || "Profil berhasil diperbarui",
           };
         } catch (profileError) {
           return {
@@ -505,7 +522,7 @@ const AuthProvider = ({ children }) => {
             error:
               profileError.response?.data?.error ||
               profileError.response?.data?.message ||
-              "Failed to update profile",
+              "Gagal memperbarui data profil kamu",
           };
         }
       },
@@ -517,13 +534,16 @@ const AuthProvider = ({ children }) => {
             newpassword: passwordData.newPassword,
           });
           setSecurityFlags((prev) => ({ ...prev, recentPasswordChange: true }));
-          return { success: true, message: response.data.message };
+          return {
+            success: true,
+            message: response.data.message || "Password berhasil diganti",
+          };
         } catch (passwordError) {
           return {
             success: false,
             error:
               passwordError.response?.data?.error ||
-              "Failed to change password",
+              "Gagal memperbarui password kamu",
           };
         }
       },
@@ -531,13 +551,18 @@ const AuthProvider = ({ children }) => {
       requestEmailVerification: async () => {
         try {
           const response = await axios.post("/api/auth/resend-verification");
-          return { success: true, message: response.data.message };
+          return {
+            success: true,
+            message:
+              response.data.message ||
+              "Link verifikasi baru sudah dikirim ke email",
+          };
         } catch (emailError) {
           return {
             success: false,
             error:
               emailError.response?.data?.error ||
-              "Failed to send verification email",
+              "Gagal mengirim ulang email verifikasi",
           };
         }
       },
@@ -547,12 +572,18 @@ const AuthProvider = ({ children }) => {
           const response = await axios.post("/api/auth/forgot-password", {
             email: email.trim().toLowerCase(),
           });
-          return { success: true, message: response.data.message };
+          return {
+            success: true,
+            message:
+              response.data.message ||
+              "Link reset password sudah dikirim ke email kamu",
+          };
         } catch (forgotError) {
           return {
             success: false,
             error:
-              forgotError.response?.data?.error || "Failed to send reset email",
+              forgotError.response?.data?.error ||
+              "Gagal memproses permintaan reset password",
           };
         }
       },
@@ -563,12 +594,16 @@ const AuthProvider = ({ children }) => {
             token: resetData.token,
             password: resetData.password,
           });
-          return { success: true, message: response.data.message };
+          return {
+            success: true,
+            message: response.data.message || "Password kamu berhasil di-reset",
+          };
         } catch (resetError) {
           return {
             success: false,
             error:
-              resetError.response?.data?.error || "Failed to reset password",
+              resetError.response?.data?.error ||
+              "Gagal mengatur ulang password baru",
           };
         }
       },
@@ -579,17 +614,20 @@ const AuthProvider = ({ children }) => {
             data: { password },
           });
           clearAuth();
-          return { success: true, message: "Account deleted successfully" };
+          return {
+            success: true,
+            message: "Akun kamu berhasil dihapus dari sistem",
+          };
         } catch (deleteError) {
           return {
             success: false,
             error:
-              deleteError.response?.data?.error || "Failed to delete account",
+              deleteError.response?.data?.error || "Gagal menghapus akun kamu",
           };
         }
       },
     }),
-    [updateUserState, updateUser, clearAuth, logoutFunction]
+    [updateUserState, updateUser, clearAuth, logoutFunction],
   );
 
   const utilityFunctions = useMemo(
@@ -631,8 +669,8 @@ const AuthProvider = ({ children }) => {
         return {
           isAuthenticated: Boolean(
             (tokenLocal || tokenSession) &&
-              (storedUserLocal || storedUserSession) &&
-              user
+            (storedUserLocal || storedUserSession) &&
+            user,
           ),
           hasToken: Boolean(tokenLocal || tokenSession),
           hasUser: Boolean(user),
@@ -720,7 +758,7 @@ const AuthProvider = ({ children }) => {
         }
       },
     }),
-    [user, permissionCache, sessionInfo, connectionStatus, securityFlags]
+    [user, permissionCache, sessionInfo, connectionStatus, securityFlags],
   );
 
   useEffect(() => {
@@ -729,13 +767,11 @@ const AuthProvider = ({ children }) => {
       setLoading(true);
 
       try {
-        const rememberMe = secureStorage.getItem("rememberMe", true) === "true";
-        const token = rememberMe
-          ? secureStorage.getItem("token", true)
-          : secureStorage.getItem("token");
-        const storedUser = rememberMe
-          ? secureStorage.getItem("user", true)
-          : secureStorage.getItem("user");
+        const token =
+          secureStorage.getItem("token", true) ||
+          secureStorage.getItem("token");
+        const storedUser =
+          secureStorage.getItem("user", true) || secureStorage.getItem("user");
 
         if (token && storedUser) {
           try {
@@ -835,26 +871,27 @@ const AuthProvider = ({ children }) => {
     const handleStorageSync = (event) => {
       if (event.storageArea !== localStorage) return;
 
-      if (event.key === "token" && event.newValue && !isAuthenticated) {
-        const storedUser = localStorage.getItem("user");
-        if (storedUser) {
-          try {
-            updateUserState(JSON.parse(storedUser), event.newValue);
-            setSessionInfo((prev) => ({
-              ...prev,
-              startTime: Date.now(),
-              lastActivity: Date.now(),
-            }));
-          } catch {
-            console.warn("Cross-tab login sync failed");
+      if (event.key === "token") {
+        if (event.newValue) {
+          const storedUser = localStorage.getItem("user");
+          if (storedUser) {
+            try {
+              updateUserState(JSON.parse(storedUser), event.newValue);
+              setSessionInfo((prev) => ({
+                ...prev,
+                startTime: Date.now(),
+                lastActivity: Date.now(),
+              }));
+            } catch {
+              console.warn("Cross-tab login sync failed");
+            }
           }
+        } else {
+          clearAuth();
         }
       }
 
-      if (event.key === "token" && !event.newValue && isAuthenticated)
-        clearAuth();
-
-      if (event.key === "user" && event.newValue && isAuthenticated) {
+      if (event.key === "user" && event.newValue) {
         try {
           setUser(convertMysqlBooleans(JSON.parse(event.newValue)));
         } catch {
@@ -865,7 +902,7 @@ const AuthProvider = ({ children }) => {
 
     window.addEventListener("storage", handleStorageSync);
     return () => window.removeEventListener("storage", handleStorageSync);
-  }, [isAuthenticated, updateUserState, clearAuth]);
+  }, [updateUserState, clearAuth]);
 
   const value = useMemo(
     () => ({
@@ -905,11 +942,12 @@ const AuthProvider = ({ children }) => {
       clearAuth,
       authActions,
       utilityFunctions,
-    ]
+    ],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 };
 
 export { AuthProvider };
+export { AuthContext };
 export default AuthContext;

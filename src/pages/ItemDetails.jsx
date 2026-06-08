@@ -13,7 +13,7 @@ import axios from "axios";
 
 export default function ItemDetails() {
   const { id } = useParams();
-  const { user } = useAuth();
+  const { user, actions } = useAuth();
   const navigate = useNavigate();
   const [item, setItem] = useState(null);
   const [donorInfo, setDonorInfo] = useState(null);
@@ -22,6 +22,7 @@ export default function ItemDetails() {
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
   const [imageModalOpen, setImageModalOpen] = useState(false);
   const [userRequest, setUserRequest] = useState(null);
+  const [relatedItems, setRelatedItems] = useState([]);
   const [deleteModal, setDeleteModal] = useState({
     isOpen: false,
     loading: false,
@@ -58,6 +59,10 @@ export default function ItemDetails() {
   }, []);
 
   useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [id]);
+
+  useEffect(() => {
     const checkMobile = () => {
       setIsMobile(window.innerWidth <= 768);
     };
@@ -72,7 +77,7 @@ export default function ItemDetails() {
 
     try {
       const { data } = await axios.get(
-        `/api/requests?item_id=${item.id}&user_id=${user.id}`
+        `/api/requests?item_id=${item.id}&user_id=${user.id}`,
       );
       if (data.requests && data.requests.length > 0) {
         setUserRequest(data.requests[0]);
@@ -137,12 +142,36 @@ export default function ItemDetails() {
     }
   }, [item, user, checkExistingRequest]);
 
+  useEffect(() => {
+    const fetchRelated = async () => {
+      if (!item?.category_name) return;
+      try {
+        const { data } = await axios.get("/api/items");
+        const itemsList = data.items || data;
+        const filtered = itemsList
+          .filter(
+            (i) =>
+              i.category_name === item.category_name &&
+              String(i.id) !== String(item.id) &&
+              i.donation_status === "active",
+          )
+          .slice(0, 4);
+        setRelatedItems(filtered);
+      } catch (error) {
+        console.error("Error fetching related items:", error);
+      }
+    };
+    if (item) {
+      fetchRelated();
+    }
+  }, [item]);
+
   const createFallbackDonorInfo = (userId) => ({
     id: userId,
     fullname: "User",
     username: `user${userId}`,
     location: "Jakarta",
-    rating: 5.0,
+    rating: 0,
     total_donations: 0,
     total_reviews: 0,
     join_date: new Date().toISOString(),
@@ -210,7 +239,7 @@ export default function ItemDetails() {
       showNotification(
         "success",
         "Permintaan Dikirim!",
-        "Permintaan berhasil dikirim! Pemilik barang akan segera menghubungi Anda."
+        "Permintaan berhasil dikirim! Pemilik barang akan segera menghubungi Anda.",
       );
       setItem((prev) => ({ ...prev, donation_status: "requested" }));
       checkExistingRequest();
@@ -230,14 +259,14 @@ export default function ItemDetails() {
       await axios.delete(`/api/items/${id}`);
       showNotification("success", "Barang dihapus", "Barang berhasil dihapus.");
       setTimeout(() => {
-        navigate("/my-donations");
+        navigate("/browse");
       }, 3000);
     } catch (error) {
       console.error("Error deleting item:", error);
       showNotification(
         "error",
         "Koneksi Bermasalah",
-        "Terjadi kesalahan, silakan coba lagi"
+        "Terjadi kesalahan, silakan coba lagi",
       );
     } finally {
       setDeleteModal({ isOpen: false, loading: false });
@@ -267,7 +296,7 @@ export default function ItemDetails() {
     showNotification(
       "success",
       "Link Disalin",
-      "Link berhasil disalin ke clipboard"
+      "Link berhasil disalin ke clipboard",
     );
   };
 
@@ -275,7 +304,7 @@ export default function ItemDetails() {
     if (donorInfo?.phone) {
       const phoneNumber = donorInfo.phone.replace(/^0/, "62");
       const message = encodeURIComponent(
-        `Halo, saya tertarik dengan barang "${item.title}" yang sudah disetujui. Kapan bisa saya ambil?`
+        `Halo, saya tertarik dengan barang "${item.title}" yang sudah disetujui. Kapan bisa saya ambil?`,
       );
       const waUrl = `https://wa.me/${phoneNumber}?text=${message}`;
       window.open(waUrl, "_blank");
@@ -362,50 +391,6 @@ export default function ItemDetails() {
     }
   };
 
-  const renderStars = (rating) => {
-    const stars = [];
-    const fullStars = Math.floor(rating);
-    const hasHalfStar = rating % 1 !== 0;
-
-    for (let i = 0; i < 5; i++) {
-      if (i < fullStars) {
-        stars.push(
-          <svg
-            key={i}
-            className="w-4 h-4 text-yellow-400 fill-current"
-            viewBox="0 0 20 20">
-            <path d="M10 15l-5.878 3.09 1.123-6.545L.489 6.91l6.572-.955L10 0l2.939 5.955 6.572.955-4.756 4.635 1.123 6.545z" />
-          </svg>
-        );
-      } else if (i === fullStars && hasHalfStar) {
-        stars.push(
-          <svg key={i} className="w-4 h-4 text-yellow-400" viewBox="0 0 20 20">
-            <defs>
-              <linearGradient id="half">
-                <stop offset="50%" stopColor="currentColor" />
-                <stop offset="50%" stopColor="#E5E7EB" />
-              </linearGradient>
-            </defs>
-            <path
-              fill="url(#half)"
-              d="M10 15l-5.878 3.09 1.123-6.545L.489 6.91l6.572-.955L10 0l2.939 5.955 6.572.955-4.756 4.635 1.123 6.545z"
-            />
-          </svg>
-        );
-      } else {
-        stars.push(
-          <svg
-            key={i}
-            className="w-4 h-4 text-gray-300 fill-current"
-            viewBox="0 0 20 20">
-            <path d="M10 15l-5.878 3.09 1.123-6.545L.489 6.91l6.572-.955L10 0l2.939 5.955 6.572.955-4.756 4.635 1.123 6.545z" />
-          </svg>
-        );
-      }
-    }
-    return stars;
-  };
-
   const renderImage = () => {
     if (!item.images || item.images.length === 0) {
       return (
@@ -427,7 +412,12 @@ export default function ItemDetails() {
       );
     }
 
-    const imageUrl = `${API_BASE_URL}/uploads/items/${item.images[currentImageIndex]}`;
+    const imgPath = item.images[currentImageIndex];
+    const imageUrl = imgPath.startsWith("http")
+      ? imgPath
+      : imgPath.startsWith("/uploads/")
+        ? `${API_BASE_URL}${imgPath}`
+        : `${API_BASE_URL}/uploads/items/${imgPath}`;
 
     return (
       <div
@@ -443,7 +433,7 @@ export default function ItemDetails() {
           }}
           draggable={false}
         />
-        <div className="absolute inset-0  bg-opacity-0 group-hover:bg-opacity-20 transition-all duration-300 flex items-center justify-center">
+        <div className="absolute inset-0 bg-opacity-0 group-hover:bg-opacity-20 transition-all duration-300 flex items-center justify-center">
           <div className="opacity-0 group-hover:opacity-100 transition-opacity duration-300 bg-white bg-opacity-90 rounded-full p-3">
             <svg
               className="w-6 h-6 text-gray-700"
@@ -465,7 +455,7 @@ export default function ItemDetails() {
 
   if (loading) {
     return (
-      <div className="pt-16 min-h-screen bg-gray-50">
+      <div className="min-h-screen bg-gray-50">
         <div className="flex items-center justify-center min-h-screen">
           <div className="flex flex-col items-center">
             <div className="w-12 h-12 border-4 border-green-700 border-t-transparent rounded-full animate-spin mb-4"></div>
@@ -478,7 +468,7 @@ export default function ItemDetails() {
 
   if (!item) {
     return (
-      <div className="pt-16 min-h-screen bg-gray-50">
+      <div className="min-h-screen bg-gray-50">
         <div className="flex items-center justify-center min-h-screen">
           <div className="text-center bg-white p-8 rounded-lg shadow-md">
             <svg
@@ -512,11 +502,18 @@ export default function ItemDetails() {
 
   const timeAgo = formatTimeAgo(item.created_at);
   const isOwner = user && user.id === item.user_id;
+  const isAdmin = actions?.isAdmin
+    ? actions.isAdmin()
+    : user?.role === "admin" || user?.is_admin;
   const canRequest =
-    user && !isOwner && item.donation_status === "active" && !userRequest;
+    user &&
+    !isOwner &&
+    !isAdmin &&
+    item.donation_status === "active" &&
+    !userRequest;
 
   return (
-    <div className="pt-16 min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-gray-50">
       <div className="py-8">
         <div className="max-w-7xl mx-auto px-4">
           <button
@@ -550,7 +547,7 @@ export default function ItemDetails() {
                           onClick={(e) => {
                             e.stopPropagation();
                             setCurrentImageIndex((prev) =>
-                              prev === 0 ? item.images.length - 1 : prev - 1
+                              prev === 0 ? item.images.length - 1 : prev - 1,
                             );
                           }}
                           className="absolute left-3 top-1/2 -translate-y-1/2 w-10 h-10 lg:w-12 lg:h-12 bg-black/60 backdrop-blur-sm text-white rounded-full flex items-center justify-center hover:bg-black/80 transition-all duration-300 opacity-0 group-hover:opacity-100">
@@ -571,7 +568,7 @@ export default function ItemDetails() {
                           onClick={(e) => {
                             e.stopPropagation();
                             setCurrentImageIndex((prev) =>
-                              prev === item.images.length - 1 ? 0 : prev + 1
+                              prev === item.images.length - 1 ? 0 : prev + 1,
                             );
                           }}
                           className="absolute right-3 top-1/2 -translate-y-1/2 w-10 h-10 lg:w-12 lg:h-12 bg-black/60 backdrop-blur-sm text-white rounded-full flex items-center justify-center hover:bg-black/80 transition-all duration-300 opacity-0 group-hover:opacity-100">
@@ -610,26 +607,33 @@ export default function ItemDetails() {
 
                   {item.images && item.images.length > 1 && (
                     <div className="flex gap-2 lg:gap-3 overflow-x-auto pb-2">
-                      {item.images.map((image, index) => (
-                        <button
-                          key={index}
-                          onClick={() => openImageModal(index)}
-                          className={`flex-shrink-0 w-16 h-16 lg:w-20 lg:h-20 rounded-lg border-2 overflow-hidden transition-all duration-300 cursor-pointer hover:shadow-lg ${
-                            currentImageIndex === index
-                              ? "border-green-500 ring-2 ring-green-200"
-                              : "border-gray-200 hover:border-gray-300"
-                          }`}>
-                          <img
-                            src={`${API_BASE_URL}/uploads/items/${image}`}
-                            alt={`${item.title} ${index + 1}`}
-                            className="w-full h-full object-cover transition-transform hover:scale-110"
-                            onError={(e) => {
-                              const target = e.target;
-                              target.src = "/images/placeholder.png";
-                            }}
-                          />
-                        </button>
-                      ))}
+                      {item.images.map((image, index) => {
+                        const thumbUrl = image.startsWith("http")
+                          ? image
+                          : image.startsWith("/uploads/")
+                            ? `${API_BASE_URL}${image}`
+                            : `${API_BASE_URL}/uploads/items/${image}`;
+                        return (
+                          <button
+                            key={index}
+                            onClick={() => openImageModal(index)}
+                            className={`shrink-0 w-16 h-16 lg:w-20 lg:h-20 rounded-lg border-2 overflow-hidden transition-all duration-300 cursor-pointer hover:shadow-lg ${
+                              currentImageIndex === index
+                                ? "border-green-500 ring-2 ring-green-200"
+                                : "border-gray-200 hover:border-gray-300"
+                            }`}>
+                            <img
+                              src={thumbUrl}
+                              alt={`${item.title} ${index + 1}`}
+                              className="w-full h-full object-cover transition-transform hover:scale-110"
+                              onError={(e) => {
+                                const target = e.target;
+                                target.src = "/images/placeholder.png";
+                              }}
+                            />
+                          </button>
+                        );
+                      })}
                     </div>
                   )}
                 </div>
@@ -642,13 +646,13 @@ export default function ItemDetails() {
                       <div className="flex flex-wrap items-center gap-2 lg:gap-3 mb-4">
                         <span
                           className={`px-3 py-1 lg:px-4 lg:py-2 text-xs lg:text-sm font-semibold rounded-full border ${getStatusColor(
-                            item.donation_status
+                            item.donation_status,
                           )}`}>
                           {getStatusText(item.donation_status)}
                         </span>
                         <span
                           className={`px-3 py-1 lg:px-4 lg:py-2 text-xs lg:text-sm font-semibold rounded-full border ${getConditionColor(
-                            item.condition_item
+                            item.condition_item,
                           )}`}>
                           {getConditionText(item.condition_item)}
                         </span>
@@ -659,7 +663,7 @@ export default function ItemDetails() {
                       </h1>
                       <div className="flex items-center text-xs lg:text-sm text-gray-600 mb-6">
                         <svg
-                          className="w-4 h-4 lg:w-5 lg:h-5 mr-2 text-green-600 flex-shrink-0"
+                          className="w-4 h-4 lg:w-5 lg:h-5 mr-2 text-green-600 shrink-0"
                           fill="currentColor"
                           viewBox="0 0 20 20">
                           <path
@@ -676,7 +680,7 @@ export default function ItemDetails() {
 
                     <button
                       onClick={handleShare}
-                      className="cursor-pointer flex items-center px-3 py-2 lg:px-4 lg:py-2 text-green-700 hover:text-green-800 border-2 border-green-700 rounded-xl hover:bg-green-50 transition-all duration-300 group flex-shrink-0">
+                      className="cursor-pointer flex items-center px-3 py-2 lg:px-4 lg:py-2 text-green-700 hover:text-green-800 border-2 border-green-700 rounded-xl hover:bg-green-50 transition-all duration-300 group shrink-0">
                       <svg
                         className="w-4 h-4 lg:w-5 lg:h-5 mr-2 transform group-hover:scale-110 transition-transform"
                         fill="none"
@@ -738,6 +742,53 @@ export default function ItemDetails() {
                     </div>
                   )}
 
+                  {!isOwner && !isAdmin && (
+                    <div className="bg-yellow-50 rounded-xl p-4 lg:p-6 border-l-4 border-yellow-400">
+                      <h3 className="font-bold text-yellow-900 mb-2 flex items-center text-sm lg:text-base">
+                        <span className="mr-2">💡</span> Tips Aman
+                      </h3>
+                      <p className="text-yellow-800 text-sm lg:text-base">
+                        Cek dulu foto barangnya{" "}
+                        <strong>dari berbagai sudut</strong> ya! Kalau fotonya
+                        cuma satu sisi atau kelihatan terlalu mulus kayak nyomot
+                        dari Google/AI, mending waspada. Nanti pas ketemuan,
+                        pastiin kondisi aslinya beneran sesuai sama foto di
+                        sini.
+                      </p>
+                    </div>
+                  )}
+
+                  {isAdmin && !isOwner && (
+                    <div className="p-4 lg:p-6 bg-red-50 rounded-xl border-2 border-red-200 mt-4 shadow-sm">
+                      <h3 className="font-bold text-red-800 mb-3 flex items-center text-sm lg:text-base">
+                        <span className="mr-2">🛡️</span> Opsi Administrator
+                      </h3>
+                      <p className="text-red-700 text-xs lg:text-sm mb-4">
+                        Anda memiliki akses administratif untuk menghapus
+                        postingan ini jika melanggar ketentuan layanan.
+                      </p>
+                      <button
+                        onClick={() =>
+                          setDeleteModal({ isOpen: true, loading: false })
+                        }
+                        className="w-full flex items-center justify-center px-4 py-3 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors font-bold shadow-md cursor-pointer">
+                        <svg
+                          className="w-5 h-5 mr-2"
+                          fill="none"
+                          stroke="currentColor"
+                          viewBox="0 0 24 24">
+                          <path
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            strokeWidth={2}
+                            d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"
+                          />
+                        </svg>
+                        Hapus Postingan
+                      </button>
+                    </div>
+                  )}
+
                   <div className="space-y-4">
                     {userRequest ? (
                       userRequest.status === "pending" ? (
@@ -765,6 +816,24 @@ export default function ItemDetails() {
                             Silakan hubungi pemilik barang untuk koordinasi
                             pengambilan.
                           </p>
+
+                          <div className="mb-4 p-4 bg-orange-50 rounded-xl border border-orange-200">
+                            <h4 className="font-bold text-orange-900 mb-2 text-sm lg:text-base">
+                              ⚠️ Cek Fisik Pas Ketemuan, Ya!
+                            </h4>
+                            <p className="text-orange-800 text-xs lg:text-sm mb-2">
+                              Jangan lupa cocokin kondisi asli barang sama{" "}
+                              <strong>foto dari berbagai angle</strong> yang ada
+                              di aplikasi pas kalian ketemuan nanti.
+                            </p>
+                            <p className="text-orange-800 text-xs lg:text-sm">
+                              <strong>Kamu berhak nolak kok</strong> kalau
+                              ternyata barangnya beda jauh, fiktif, atau nggak
+                              sesuai foto. Dan ingat, donasi ini 100% gratis,
+                              jangan mau kalau tiba-tiba dimintain uang ongkos!
+                            </p>
+                          </div>
+
                           {donorInfo?.phone && (
                             <button
                               onClick={handleWhatsAppContact}
@@ -915,7 +984,7 @@ export default function ItemDetails() {
                                 strokeLinecap="round"
                                 strokeLinejoin="round"
                                 strokeWidth={2}
-                                d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"
+                                d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37.996.608 2.296.07 2.572-1.065z"
                               />
                               <path
                                 strokeLinecap="round"
@@ -932,7 +1001,8 @@ export default function ItemDetails() {
 
                     {item.donation_status !== "active" &&
                       !isOwner &&
-                      userRequest?.status !== "approved" && (
+                      userRequest?.status !== "approved" &&
+                      userRequest?.status !== "pending" && (
                         <div
                           className={`p-4 lg:p-6 rounded-xl border text-center ${
                             item.donation_status === "requested"
@@ -953,20 +1023,14 @@ export default function ItemDetails() {
                                   d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"
                                 />
                               </svg>
-                              {userRequest?.status === "pending" ? (
-                                <p className="text-yellow-700 font-semibold text-base lg:text-lg">
-                                  Request Anda sedang diproses
+                              <div>
+                                <p className="text-yellow-700 font-semibold text-base lg:text-lg mb-2">
+                                  Sedang Diproses
                                 </p>
-                              ) : (
-                                <div>
-                                  <p className="text-yellow-700 font-semibold text-base lg:text-lg mb-2">
-                                    Sedang Diproses
-                                  </p>
-                                  <p className="text-yellow-600 text-sm lg:text-base">
-                                    Barang ini sedang dalam proses permintaan
-                                  </p>
-                                </div>
-                              )}
+                                <p className="text-yellow-600 text-sm lg:text-base">
+                                  Barang ini sedang diminta oleh pengguna lain
+                                </p>
+                              </div>
                             </>
                           ) : (
                             <>
@@ -1001,16 +1065,16 @@ export default function ItemDetails() {
 
             {donorInfo && !isOwner && (
               <div className="border-t border-gray-200 bg-gradient-to-r from-green-50 to-blue-50 p-4 lg:p-8">
-                <div className="max-w-4xl mx-auto">
+                <div className="w-full">
                   <h3 className="text-lg lg:text-xl font-bold text-gray-900 mb-4 lg:mb-6">
                     Tentang Donatur
                   </h3>
                   <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 lg:gap-6">
                     <Link
                       to={`/user/${donorInfo.id}`}
-                      className="flex items-center space-x-3 lg:space-x-4 hover:bg-white/50 rounded-xl p-3 lg:p-4 transition-all duration-300 group flex-1 w-full md:w-auto">
-                      <div className="relative flex-shrink-0">
-                        <div className="w-20 h-20 lg:w-24 lg:h-24 xl:w-32 xl:h-32 rounded-full overflow-hidden border-4 border-white shadow-lg group-hover:scale-105 transition-transform">
+                      className="flex items-center space-x-3 lg:space-x-4 hover:bg-white/50 rounded-xl p-2 lg:p-3 transition-all duration-300 group flex-1 min-w-0 w-full md:w-auto">
+                      <div className="relative shrink-0">
+                        <div className="w-16 h-16 lg:w-20 lg:h-20 xl:w-24 xl:h-24 rounded-full overflow-hidden border-4 border-white shadow-md group-hover:scale-105 transition-transform">
                           {donorInfo.avatar ? (
                             <img
                               src={donorInfo.avatar}
@@ -1030,7 +1094,7 @@ export default function ItemDetails() {
                           <div
                             className={`w-full h-full ${
                               donorInfo.avatar ? "hidden" : "flex"
-                            } bg-green-500 items-center justify-center text-white font-semibold text-lg lg:text-xl xl:text-2xl`}
+                            } bg-green-500 items-center justify-center text-white font-semibold text-xl lg:text-2xl`}
                             style={{
                               display: donorInfo.avatar ? "none" : "flex",
                             }}>
@@ -1039,9 +1103,9 @@ export default function ItemDetails() {
                               "U")[0].toUpperCase()}
                           </div>
                         </div>
-                        <div className="absolute bottom-0 right-2 w-4 h-4 lg:w-5 lg:h-5 xl:w-6 xl:h-6 bg-green-500 rounded-full border-2 border-white flex items-center justify-center">
+                        <div className="absolute bottom-0 right-1 w-5 h-5 bg-green-500 rounded-full border-2 border-white flex items-center justify-center">
                           <svg
-                            className="w-2 h-2 lg:w-2 lg:h-2 xl:w-3 xl:h-3 text-white"
+                            className="w-3 h-3 text-white"
                             fill="currentColor"
                             viewBox="0 0 20 20">
                             <path
@@ -1054,21 +1118,27 @@ export default function ItemDetails() {
                       </div>
 
                       <div className="flex-1 min-w-0">
-                        <h4 className="text-base lg:text-lg xl:text-2xl font-bold text-gray-900 group-hover:text-green-600 transition-colors truncate">
+                        <h4 className="text-base lg:text-lg xl:text-xl font-bold text-gray-900 group-hover:text-green-600 transition-colors truncate">
                           {donorInfo.fullname || "Anonymous User"}
                         </h4>
-                        <p className="text-gray-600 text-sm lg:text-sm xl:text-base truncate">
+                        <p className="text-gray-600 text-sm truncate">
                           @{donorInfo.username || "anonymous"}
                         </p>
 
                         <div className="flex items-center space-x-2 mt-1">
-                          <div className="flex items-center">
-                            {renderStars(donorInfo.rating || 5.0)}
+                          <div className="flex items-center shrink-0">
+                            <svg
+                              className={`w-4 h-4 fill-current ${donorInfo.total_reviews > 0 ? "text-yellow-400" : "text-gray-300"}`}
+                              viewBox="0 0 20 20">
+                              <path d="M10 15l-5.878 3.09 1.123-6.545L.489 6.91l6.572-.955L10 0l2.939 5.955 6.572.955-4.756 4.635 1.123 6.545z" />
+                            </svg>
                             <span className="ml-1 font-semibold text-xs lg:text-sm">
-                              {(donorInfo.rating || 5.0).toFixed(1)}
+                              {donorInfo.total_reviews > 0
+                                ? donorInfo.rating.toFixed(1)
+                                : "0.0"}
                             </span>
                           </div>
-                          <span className="text-gray-400">•</span>
+                          <span className="text-gray-400 shrink-0">•</span>
                           <span className="text-xs lg:text-sm text-gray-600 truncate">
                             {donorInfo.location || "Jakarta"}
                           </span>
@@ -1077,53 +1147,57 @@ export default function ItemDetails() {
                         <p className="text-xs text-gray-500 mt-1">
                           Bergabung{" "}
                           {new Date(
-                            donorInfo.join_date || item.created_at
+                            donorInfo.join_date || item.created_at,
                           ).getFullYear()}
                         </p>
                       </div>
                     </Link>
 
-                    <div className="flex items-center space-x-4 lg:space-x-6 xl:space-x-8 w-full md:w-auto justify-center md:justify-start">
+                    <div className="flex items-center space-x-6 lg:space-x-8 shrink-0 justify-center md:justify-end w-full md:w-auto">
                       <div className="text-center">
                         <div className="flex items-center justify-center gap-1">
                           <svg
-                            className="w-4 h-4 text-green-600"
+                            className="w-5 h-5 text-green-600"
                             fill="currentColor"
                             viewBox="0 0 20 20">
                             <path d="M3 1a1 1 0 000 2h1.22l.305 1.222a.997.997 0 00.01.042l1.358 5.43-.893.892C3.74 11.846 4.632 14 6.414 14H15a1 1 0 000-2H6.414l1-1H14a1 1 0 00.894-.553l3-6A1 1 0 0017 3H6.28l-.31-1.243A1 1 0 005 1H3zM16 16.5a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0zM6.5 18a1.5 1.5 0 100-3 1.5 1.5 0 000 3z" />
                           </svg>
-                          <div className="text-lg lg:text-xl xl:text-2xl font-bold text-green-600">
+                          <div className="text-2xl lg:text-3xl font-black text-slate-800 tracking-tight">
                             {donorInfo.total_donations || 0}
                           </div>
                         </div>
-                        <div className="text-xs lg:text-xs xl:text-sm text-gray-600">
-                          Donasi
+                        <div className="text-xs font-semibold text-slate-500 mt-1 bg-white/50 border border-slate-200 px-2 py-0.5 rounded-full">
+                          Total Donasi
                         </div>
                       </div>
 
-                      <div className="text-center">
-                        <div className="flex items-center justify-center gap-1">
+                      <div className="flex flex-col items-center justify-center">
+                        <div className="flex items-center gap-1.5">
                           <svg
-                            className="w-4 h-4 text-blue-600"
-                            fill="currentColor"
-                            viewBox="0 0 20 20">
+                            className={`w-5 h-5 lg:w-6 lg:h-6 ${donorInfo.total_reviews > 0 ? "text-amber-400" : "text-gray-300"} drop-shadow-sm`}
+                            viewBox="0 0 20 20"
+                            fill="currentColor">
                             <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
                           </svg>
-                          <div className="text-lg lg:text-xl xl:text-2xl font-bold text-blue-600">
-                            {donorInfo.total_reviews || 0}
-                          </div>
+                          <span className="text-2xl lg:text-3xl font-black text-slate-800 tracking-tight">
+                            {donorInfo.total_reviews > 0
+                              ? donorInfo.rating.toFixed(1)
+                              : "0.0"}
+                          </span>
                         </div>
-                        <div className="text-xs lg:text-xs xl:text-sm text-gray-600">
-                          Ulasan
-                        </div>
+                        <span className="text-xs font-semibold text-slate-500 mt-1 bg-white/50 border border-slate-200 px-2 py-0.5 rounded-full">
+                          {donorInfo.total_reviews > 0
+                            ? `dari ${donorInfo.total_reviews} ulasan`
+                            : "Belum ada ulasan"}
+                        </span>
                       </div>
                     </div>
 
-                    <div className="flex flex-row md:flex-col gap-2 items-center md:items-end w-full md:w-auto justify-center md:justify-start">
-                      <span className="px-2 py-1 lg:px-3 lg:py-1 bg-green-100 text-green-800 text-xs font-semibold rounded-full whitespace-nowrap">
+                    <div className="flex flex-row md:flex-col gap-2 items-center md:items-end shrink-0 justify-center w-full md:w-auto mt-2 md:mt-0">
+                      <span className="px-3 py-1 bg-green-100 text-green-800 text-xs font-semibold rounded-full whitespace-nowrap">
                         Verified
                       </span>
-                      <span className="px-2 py-1 lg:px-3 lg:py-1 bg-blue-100 text-blue-800 text-xs font-semibold rounded-full whitespace-nowrap">
+                      <span className="px-3 py-1 bg-blue-100 text-blue-800 text-xs font-semibold rounded-full whitespace-nowrap">
                         Trusted
                       </span>
                     </div>
@@ -1132,6 +1206,117 @@ export default function ItemDetails() {
               </div>
             )}
           </div>
+
+          {relatedItems.length > 0 && (
+            <div className="mt-12">
+              <h3 className="text-xl lg:text-2xl font-bold text-gray-900 mb-6 px-2">
+                Barang Sejenis
+              </h3>
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-4 lg:gap-6">
+                {relatedItems.map((item) => {
+                  const isDisabled = item.donation_status !== "active";
+                  const statusInfo = {
+                    active: {
+                      label: "Tersedia",
+                      color: "bg-green-500 text-white",
+                    },
+                    requested: {
+                      label: "Sedang Diproses",
+                      color: "bg-yellow-500 text-white",
+                    },
+                    completed: {
+                      label: "Sudah Diambil",
+                      color: "bg-gray-500 text-white",
+                    },
+                    default: {
+                      label: "Tidak Tersedia",
+                      color: "bg-gray-500 text-white",
+                    },
+                  };
+                  const currentStatus =
+                    statusInfo[item.donation_status] || statusInfo.default;
+
+                  let imageUrl = "/images/placeholder.png";
+                  if (item.images && item.images.length > 0) {
+                    const img = item.images[0];
+                    imageUrl = img.startsWith("http")
+                      ? img
+                      : img.startsWith("/uploads/")
+                        ? `${API_BASE_URL}${img}`
+                        : `${API_BASE_URL}/uploads/items/${img}`;
+                  }
+
+                  return (
+                    <Link
+                      to={`/item/${item.id}`}
+                      key={item.id}
+                      className={`group bg-gradient-to-br from-slate-50 to-slate-100 rounded-2xl overflow-hidden hover:shadow-2xl transition-all duration-300 border border-slate-200 hover:border-green-300 flex flex-col cursor-pointer ${
+                        isDisabled ? "opacity-75" : ""
+                      }`}>
+                      <div className="w-full h-48 bg-slate-300 relative overflow-hidden">
+                        <div className="absolute top-2 right-2 z-10">
+                          <span
+                            className={`px-2 py-1 text-xs font-medium rounded-full ${currentStatus.color}`}>
+                            {currentStatus.label}
+                          </span>
+                        </div>
+                        <img
+                          src={imageUrl}
+                          alt={item.title}
+                          className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
+                          onError={(e) => {
+                            e.target.src = "/images/placeholder.png";
+                          }}
+                        />
+                      </div>
+                      <div className="p-4 flex-1 flex flex-col justify-between">
+                        <div>
+                          <h4 className="font-bold text-slate-900 mb-2 text-lg leading-tight group-hover:text-green-600 transition-colors line-clamp-2">
+                            {item.title}
+                          </h4>
+                          <div className="flex items-start text-sm text-slate-600 mb-2">
+                            <svg
+                              className="w-4 h-4 mr-1 mt-0.5 flex-shrink-0"
+                              fill="currentColor"
+                              viewBox="0 0 20 20">
+                              <path
+                                fillRule="evenodd"
+                                d="M5.05 4.05a7 7 0 119.9 9.9L10 18.9l-4.95-4.95a7 7 0 010-9.9zM10 11a2 2 0 100-4 2 2 0 000 4z"
+                                clipRule="evenodd"
+                              />
+                            </svg>
+                            <span className="truncate">
+                              {item.location || "Jakarta"}
+                            </span>
+                          </div>
+                        </div>
+                        <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-200">
+                          <span className="px-2 py-1 bg-lime-400 text-black text-xs font-medium rounded-full capitalize">
+                            {item.condition_item || "Baik"}
+                          </span>
+                          <div className="flex items-center text-sm font-medium text-green-600 opacity-0 group-hover:opacity-100 transition-opacity">
+                            Detail
+                            <svg
+                              className="w-4 h-4 ml-1 transform group-hover:translate-x-1 transition-transform"
+                              fill="none"
+                              stroke="currentColor"
+                              viewBox="0 0 24 24">
+                              <path
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                strokeWidth={2}
+                                d="M9 5l7 7-7 7"
+                              />
+                            </svg>
+                          </div>
+                        </div>
+                      </div>
+                    </Link>
+                  );
+                })}
+              </div>
+            </div>
+          )}
         </div>
       </div>
 
@@ -1139,30 +1324,21 @@ export default function ItemDetails() {
         <div
           className="fixed inset-0 bg-black bg-opacity-90 flex items-center justify-center z-50 p-4"
           onClick={closeImageModal}>
-          <div className="relative max-w-4xl max-h-full">
-            <button
-              onClick={closeImageModal}
-              className="absolute -top-8  -right-8 text-white hover:bg-dimgray-100/40 hover:rounded-4xl z-10 cursor-pointer">
-              <svg
-                className="w-8 h-8"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24">
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M6 18L18 6M6 6l12 12"
-                />
-              </svg>
-            </button>
-
-            <div className="relative">
+          <div
+            className="relative flex flex-col items-center"
+            onClick={(e) => e.stopPropagation()}>
+            <div className="relative inline-block">
               <img
                 ref={modalImageRef}
-                src={`${API_BASE_URL}/uploads/items/${item.images[currentImageIndex]}`}
+                src={
+                  item.images[currentImageIndex].startsWith("http")
+                    ? item.images[currentImageIndex]
+                    : item.images[currentImageIndex].startsWith("/uploads/")
+                      ? `${API_BASE_URL}${item.images[currentImageIndex]}`
+                      : `${API_BASE_URL}/uploads/items/${item.images[currentImageIndex]}`
+                }
                 alt={item.title}
-                className="max-w-full max-h-screen object-contain transition-transform duration-300 ease-out"
+                className="max-w-[80vw] max-h-[85vh] object-contain transition-transform duration-300 ease-out rounded-lg"
                 style={{
                   cursor: modalZoomLevel === 1 ? "zoom-in" : "zoom-out",
                   transform: `scale(${modalZoomLevel})`,
@@ -1179,12 +1355,12 @@ export default function ItemDetails() {
                     onClick={(e) => {
                       e.stopPropagation();
                       setCurrentImageIndex((prev) =>
-                        prev === 0 ? item.images.length - 1 : prev - 1
+                        prev === 0 ? item.images.length - 1 : prev - 1,
                       );
                       setModalZoomLevel(1);
                       setModalTransformOrigin("center center");
                     }}
-                    className="absolute left-4 top-1/2 transform -translate-y-1/2 text-white hover:text-gray-300 transition-colors bg-black bg-opacity-50 rounded-full w-12 h-12 flex items-center justify-center">
+                    className="absolute left-4 top-1/2 transform -translate-y-1/2 text-white bg-black/40 border border-white/20 rounded-full w-10 h-10 flex items-center justify-center backdrop-blur-sm">
                     <svg
                       className="w-6 h-6"
                       fill="none"
@@ -1202,12 +1378,12 @@ export default function ItemDetails() {
                     onClick={(e) => {
                       e.stopPropagation();
                       setCurrentImageIndex((prev) =>
-                        prev === item.images.length - 1 ? 0 : prev + 1
+                        prev === item.images.length - 1 ? 0 : prev + 1,
                       );
                       setModalZoomLevel(1);
                       setModalTransformOrigin("center center");
                     }}
-                    className="absolute right-4 top-1/2 transform -translate-y-1/2 text-white hover:text-gray-300 transition-colors bg-black bg-opacity-50 rounded-full w-12 h-12 flex items-center justify-center">
+                    className="absolute right-4 top-1/2 transform -translate-y-1/2 text-white bg-black/40 border border-white/20 rounded-full w-10 h-10 flex items-center justify-center backdrop-blur-sm">
                     <svg
                       className="w-6 h-6"
                       fill="none"
@@ -1223,15 +1399,15 @@ export default function ItemDetails() {
                   </button>
                 </>
               )}
-            </div>
 
-            <div className="absolute bottom-4 left-1/2 transform -translate-x-1/2 text-white text-center">
-              <p className="text-sm opacity-75">
-                {currentImageIndex + 1} / {item.images.length}
-              </p>
-              <p className="text-xs opacity-60 mt-1">
-                Click to zoom • Scroll to navigate
-              </p>
+              <div className="absolute -bottom-16 left-0 w-full text-white text-center">
+                <p className="text-sm font-medium">
+                  {currentImageIndex + 1} / {item.images.length}
+                </p>
+                <p className="text-xs opacity-60 mt-1">
+                  Klik untuk zoom • Scroll untuk geser
+                </p>
+              </div>
             </div>
           </div>
         </div>

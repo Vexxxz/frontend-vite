@@ -2,12 +2,12 @@ import React from "react";
 import { Link } from "react-router-dom";
 import { useAuth } from "../hooks/useAuth";
 
-const PrivacyPolicy = () => {
+export default function PrivacyPolicy() {
   const { user } = useAuth();
 
   return (
     <div className="min-h-screen bg-white">
-      <div className="max-w-4xl mx-auto px-6">
+      <div className="max-w-4xl mx-auto px-6 py-8">
         <div className="bg-white rounded-2xl shadow-lg p-12">
           <div className="text-center mb-12">
             <h1 className="text-4xl font-bold text-gray-900 mb-4">
@@ -21,38 +21,38 @@ const PrivacyPolicy = () => {
           <div className="prose prose-lg max-w-none">
             <section className="mb-8">
               <h2 className="text-2xl font-semibold text-[#16610e] mb-4">
-                1. Informasi yang Kami Kumpulkan
+                1. Data apa saja yang kita simpan?
               </h2>
               <p className="text-gray-700 leading-relaxed mb-6">
-                Di RESHARE, kami berkomitmen untuk melindungi privasi Anda dan
-                memastikan keamanan informasi pribadi Anda. Kebijakan Privasi
-                ini menjelaskan bagaimana kami mengumpulkan, menggunakan, dan
-                melindungi data Anda saat menggunakan platform donasi kami.
+                Di RESHARE, keamanan data kamu itu prioritas kami. Kebijakan ini
+                dibuat supaya kamu tahu gimana cara kami mengumpulkan, memakai,
+                dan menjaga informasi pribadi kamu selama kamu pakai layanan
+                kami.
               </p>
 
               <div className="grid md:grid-cols-2 gap-6">
                 <div className="bg-blue-50 border-l-4 border-blue-500 p-6">
                   <h3 className="font-semibold text-gray-900 mb-3">
-                    Informasi Pribadi:
+                    Data Pribadi:
                   </h3>
                   <ul className="list-disc list-inside text-gray-700 space-y-2">
-                    <li>Nama dan detail kontak</li>
+                    <li>Nama dan kontak yang bisa dihubungi</li>
                     <li>Alamat email</li>
                     <li>Nomor telepon</li>
-                    <li>Foto profil</li>
-                    <li>Dokumen verifikasi identitas</li>
+                    <li>Foto profil kamu</li>
+                    <li>Dokumen buat verifikasi identitas</li>
                   </ul>
                 </div>
 
                 <div className="bg-green-50 border-l-4 border-[#16610e] p-6">
                   <h3 className="font-semibold text-gray-900 mb-3">
-                    Informasi Penggunaan:
+                    Data Aktivitas:
                   </h3>
                   <ul className="list-disc list-inside text-gray-700 space-y-2">
-                    <li>Informasi perangkat dan browser</li>
-                    <li>Alamat IP dan data lokasi</li>
-                    <li>Aktivitas dan interaksi platform</li>
-                    <li>Preferensi barang dan riwayat pencarian</li>
+                    <li>Jenis perangkat dan browser yang dipakai</li>
+                    <li>Lokasi (secara umum) dan alamat IP</li>
+                    <li>Apa saja yang kamu lakuin di platform</li>
+                    <li>Barang apa saja yang pernah kamu cari</li>
                   </ul>
                 </div>
               </div>
@@ -60,18 +60,18 @@ const PrivacyPolicy = () => {
 
             <section className="mb-8">
               <h2 className="text-2xl font-semibold text-[#16610e] mb-4">
-                2. Bagaimana Kami Menggunakan Informasi Anda
+                2. Buat apa sih data itu dipakai?
               </h2>
               <div className="space-y-6">
                 <div className="bg-orange-50 border-l-4 border-orange-400 p-6">
                   <h3 className="font-semibold text-gray-900 mb-3">
-                    Operasi Platform:
+                    Operasional:
                   </h3>
                   <p className="text-gray-700 leading-relaxed">
-                    Kami menggunakan informasi Anda untuk memfasilitasi donasi,
-                    mencocokkan donatur dengan penerima berdasarkan lokasi dan
-                    preferensi, memverifikasi identitas pengguna, dan menjaga
-                    keamanan serta fungsionalitas platform.
+                    Kami pakai data kamu buat lancarin proses donasi, nyari
+                    kecocokan antara donatur dan penerima yang lokasinya pas,
+                    verifikasi akun, dan pasti buat jaga keamanan platform kita
+                    bareng-bareng.
                   </p>
                 </div>
 
@@ -80,92 +80,77 @@ const PrivacyPolicy = () => {
                     Komunikasi:
                   </h3>
                   <p className="text-gray-700 leading-relaxed">
-                    Kami mengirim notifikasi platform, pembaruan donasi,
-                    peringatan sistem, dan pengumuman penting tentang perubahan
-                    kebijakan atau fitur baru.
+                    Kami bakal kirim notifikasi penting, info status donasi,
+                    peringatan sistem, atau pengumuman kalau ada update fitur
+                    baru yang berguna buat kamu.
                   </p>
                 </div>
 
                 <div className="bg-gray-50 border-l-4 border-gray-500 p-6">
                   <h3 className="font-semibold text-gray-900 mb-3">
-                    Peningkatan dan Analitik:
+                    Biar makin oke:
                   </h3>
                   <p className="text-gray-700 leading-relaxed">
-                    Kami menganalisis pola penggunaan untuk meningkatkan
-                    pengalaman pengguna, mengembangkan fitur baru, dan
-                    mengoptimalkan algoritma pencocokan kami untuk hasil donasi
-                    yang lebih baik.
+                    Data kamu juga kami analisis (tentu anonim ya) biar kami
+                    bisa bikin RESHARE lebih nyaman dipakai, fiturnya makin
+                    canggih, dan pencocokan donasi jadi makin akurat.
                   </p>
                 </div>
               </div>
             </section>
+
             <section className="mb-8">
               <h2 className="text-2xl font-semibold text-[#16610e] mb-4">
-                3. Berbagi dan Pengungkapan Informasi
+                3. Berbagi informasi
               </h2>
               <p className="text-gray-700 leading-relaxed mb-6">
-                Kami tidak menjual, memperdagangkan, atau menyewakan informasi
-                pribadi Anda kepada pihak ketiga. Namun, kami dapat membagikan
-                informasi dalam keadaan terbatas berikut:
+                Tenang, kami nggak akan jual atau sebarin data pribadi kamu ke
+                pihak luar buat komersial. Data cuma kami buka dalam kondisi
+                yang benar-benar perlu, seperti:
               </p>
 
               <ul className="list-disc list-outside ml-8 space-y-4">
                 <li className="text-gray-700 leading-relaxed">
-                  <strong className="font-semibold text-gray-900">
-                    Dengan Pengguna Lain:
-                  </strong>
-                  <br />
-                  Informasi profil dasar dibagikan untuk memfasilitasi donasi
-                  (nama, lokasi umum, rating)
+                  <strong>Sesama Pengguna:</strong> Data profil dasar (nama,
+                  lokasi umum, rating) harus kelihatan biar transaksi donasi
+                  jalan.
                 </li>
-
                 <li className="text-gray-700 leading-relaxed">
-                  <strong className="font-semibold text-gray-900">
-                    Persyaratan Hukum:
-                  </strong>
-                  <br />
-                  Ketika diwajibkan oleh hukum, proses hukum, atau otoritas
-                  pemerintah
+                  <strong>Aturan Hukum:</strong> Kalau memang harus banget
+                  sesuai aturan hukum atau diminta sama pihak berwenang.
                 </li>
-
                 <li className="text-gray-700 leading-relaxed">
-                  <strong className="font-semibold text-gray-900">
-                    Keamanan Platform:
-                  </strong>
-                  <br />
-                  Untuk melindungi hak, properti, dan keselamatan platform serta
-                  pengguna kami
+                  <strong>Keamanan:</strong> Kalau ada ancaman atau hal yang
+                  membahayakan platform dan komunitas kita.
                 </li>
               </ul>
             </section>
 
             <section className="mb-8">
               <h2 className="text-2xl font-semibold text-[#16610e] mb-4">
-                4. Langkah-langkah Keamanan Data
+                4. Keamanan Data
               </h2>
               <div className="bg-green-50 rounded-lg p-6 border border-green-200">
                 <div className="grid md:grid-cols-2 gap-6">
                   <div>
                     <h3 className="font-semibold text-gray-900 mb-3">
-                      Perlindungan Teknis:
+                      Sisi Teknis:
                     </h3>
                     <ul className="list-disc list-inside text-gray-700 space-y-2">
-                      <li>Enkripsi SSL untuk transmisi data</li>
-                      <li>Infrastruktur server yang aman</li>
-                      <li>Audit keamanan berkala</li>
-                      <li>Kontrol akses dan autentikasi</li>
+                      <li>Enkripsi SSL biar data aman di jalan</li>
+                      <li>Server yang terproteksi</li>
+                      <li>Rutin dicek keamanannya</li>
+                      <li>Sistem akses yang dibatasi</li>
                     </ul>
                   </div>
-
                   <div>
                     <h3 className="font-semibold text-gray-900 mb-3">
-                      Keamanan Operasional:
+                      Sisi Operasional:
                     </h3>
                     <ul className="list-disc list-inside text-gray-700 space-y-2">
-                      <li>Pemeriksaan latar belakang karyawan</li>
-                      <li>Pemantauan akses data</li>
-                      <li>Prosedur respons insiden</li>
-                      <li>Sistem backup rutin</li>
+                      <li>Tim kami diseleksi ketat</li>
+                      <li>Data selalu terpantau</li>
+                      <li>Sistem backup buat antisipasi</li>
                     </ul>
                   </div>
                 </div>
@@ -174,69 +159,38 @@ const PrivacyPolicy = () => {
 
             <section className="mb-8">
               <h2 className="text-2xl font-semibold text-[#16610e] mb-4">
-                5. Hak Privasi Anda
+                5. Hak kamu sebagai pengguna
               </h2>
-              <div className="space-y-4">
-                <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-6">
-                  <h3 className="font-semibold text-gray-900 mb-3">
-                    Anda berhak untuk:
-                  </h3>
-                  <div className="grid md:grid-cols-2 gap-4">
-                    <div>
-                      <ul className="list-disc list-inside text-gray-700 space-y-2">
-                        <li>Mengakses data pribadi Anda</li>
-                        <li>Memperbaiki informasi yang tidak akurat</li>
-                        <li>Menghapus akun dan data Anda</li>
-                        <li>Mengekspor data Anda</li>
-                      </ul>
-                    </div>
-                    <div>
-                      <ul className="list-disc list-inside text-gray-700 space-y-2">
-                        <li>Menolak komunikasi</li>
-                        <li>Membatasi pemrosesan data</li>
-                        <li>Menolak keputusan otomatis</li>
-                        <li>Mengajukan keluhan privasi</li>
-                      </ul>
-                    </div>
-                  </div>
+              <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-6">
+                <h3 className="font-semibold text-gray-900 mb-3">
+                  Kamu berhak untuk:
+                </h3>
+                <div className="grid md:grid-cols-2 gap-4">
+                  <ul className="list-disc list-inside text-gray-700 space-y-2">
+                    <li>Lihat data pribadi kamu</li>
+                    <li>Benerin info yang salah</li>
+                    <li>Minta hapus data/akun</li>
+                    <li>Ambil salinan data kamu</li>
+                  </ul>
+                  <ul className="list-disc list-inside text-gray-700 space-y-2">
+                    <li>Berhenti terima notifikasi</li>
+                    <li>Batasi cara kami proses data</li>
+                    <li>Tolak keputusan otomatis</li>
+                    <li>Komplain kalau merasa ada yang salah</li>
+                  </ul>
                 </div>
               </div>
             </section>
 
             <section className="mb-8">
               <h2 className="text-2xl font-semibold text-[#16610e] mb-4">
-                6. Cookie dan Pelacakan
+                6. Tentang Cookie
               </h2>
               <p className="text-gray-700 leading-relaxed mb-4">
-                Kami menggunakan cookie dan teknologi serupa untuk meningkatkan
-                pengalaman Anda, mengingat preferensi Anda, dan menganalisis
-                penggunaan platform. Anda dapat mengontrol pengaturan cookie
-                melalui preferensi browser Anda.
+                Kami pakai cookie biar pengalaman kamu makin enak, seperti
+                mengingat setelan kamu. Kamu bisa kok atur sendiri pilihan
+                cookie ini di browser masing-masing.
               </p>
-
-              <div className="bg-blue-50 rounded-lg p-6 border border-blue-200">
-                <h3 className="font-semibold text-gray-900 mb-3">
-                  Jenis Cookie yang Kami Gunakan:
-                </h3>
-                <div className="space-y-2 text-gray-700">
-                  <p>
-                    <strong>Esensial:</strong> Diperlukan untuk fungsionalitas
-                    platform
-                  </p>
-                  <p>
-                    <strong>Kinerja:</strong> Membantu kami memahami cara Anda
-                    menggunakan platform
-                  </p>
-                  <p>
-                    <strong>Fungsional:</strong> Mengingat preferensi dan
-                    pengaturan Anda
-                  </p>
-                  <p>
-                    <strong>Analitik:</strong> Memberikan wawasan untuk
-                    peningkatan platform
-                  </p>
-                </div>
-              </div>
             </section>
 
             <section className="mb-8">
@@ -244,43 +198,40 @@ const PrivacyPolicy = () => {
                 7. Privasi Anak
               </h2>
               <div className="bg-red-50 border-l-4 border-red-500 p-6">
-                <p className="text- leading-relaxed">
-                  RESHARE tidak dimaksudkan untuk anak-anak di bawah 17 tahun.
-                  Kami tidak secara sadar mengumpulkan informasi pribadi dari
-                  anak-anak di bawah 17 tahun. Jika Anda adalah orang tua atau
-                  wali dan percaya bahwa anak Anda telah memberikan informasi
-                  pribadi kepada kami, silakan hubungi kami segera.
+                <p className="text-gray-700 leading-relaxed">
+                  RESHARE bukan buat anak di bawah 17 tahun. Jadi, kami sengaja
+                  nggak ngambil data dari anak di bawah umur. Kalau kamu orang
+                  tua dan merasa ada data anak yang masuk, kabari kami ya, bakal
+                  kami hapus.
                 </p>
               </div>
             </section>
 
             <section className="mb-8">
               <h2 className="text-2xl font-semibold text-[#16610e] mb-4">
-                8. Pembaruan Kebijakan
+                8. Perubahan Kebijakan
               </h2>
               <p className="text-gray-700 leading-relaxed mb-4">
-                Kami dapat memperbarui Kebijakan Privasi ini secara berkala
-                untuk mencerminkan perubahan dalam praktik kami atau hukum yang
-                berlaku. Kami akan memberitahu pengguna tentang perubahan
-                signifikan melalui email atau notifikasi platform.
+                Kalau ada update kebijakan, nanti kami kabari lewat
+                email/notifikasi. Kalau kamu tetap pakai aplikasi ini, artinya
+                kamu udah setuju sama update-an terbarunya.
               </p>
             </section>
 
             <section className="mb-8">
               <h2 className="text-2xl font-semibold text-[#16610e] mb-4">
-                9. Hubungi Kami
+                9. Butuh Bantuan?
               </h2>
               <div className="bg-gray-50 rounded-lg p-6">
                 <p className="text-gray-700 leading-relaxed mb-6">
-                  Kalau masih ada yang bingung soal privacy policy ini, atau ada
-                  saran buat kami, jangan sungkan untuk kontak lewat sosial
-                  media ya:
+                  Ada yang mau ditanyain soal kebijakan privasi ini? Atau ada
+                  saran? Langsung sapa kami di sini:
                 </p>
 
                 <div className="flex flex-col sm:flex-row gap-6 justify-center items-center">
                   <a
                     href="mailto:hello@reshare.com"
-                    className="flex items-center gap-3 px-6 py-3 bg-red-500 hover:bg-red-600 text-white rounded-lg transition-colors no-underline font-semibold">
+                    className="flex items-center gap-3 px-6 py-3 bg-red-500 text-white rounded-lg transition-all duration-200 hover:bg-red-600 hover:scale-105 active:scale-95 no-underline font-semibold cursor-pointer">
                     <svg
                       className="w-5 h-5"
                       fill="currentColor"
@@ -289,12 +240,11 @@ const PrivacyPolicy = () => {
                     </svg>
                     Gmail
                   </a>
-
                   <a
                     href="https://instagram.com/reshare.official"
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="flex items-center gap-3 px-6 py-3 bg-pink-500 hover:bg-pink-600 text-white rounded-lg transition-colors no-underline font-semibold">
+                    className="flex items-center gap-3 px-6 py-3 bg-pink-500 text-white rounded-lg transition-all duration-200 hover:bg-pink-600 hover:scale-105 active:scale-95 no-underline font-semibold cursor-pointer">
                     <svg
                       className="w-5 h-5"
                       fill="currentColor"
@@ -303,12 +253,11 @@ const PrivacyPolicy = () => {
                     </svg>
                     Instagram
                   </a>
-
                   <a
                     href="https://x.com/reshare_id"
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="flex items-center gap-3 px-6 py-3 bg-black hover:bg-gray-800 text-white rounded-lg transition-colors no-underline font-semibold">
+                    className="flex items-center gap-3 px-6 py-3 bg-black text-white rounded-lg transition-all duration-200 hover:bg-gray-800 hover:scale-105 active:scale-95 no-underline font-semibold cursor-pointer">
                     <svg
                       className="w-5 h-5"
                       fill="currentColor"
@@ -318,17 +267,6 @@ const PrivacyPolicy = () => {
                     Twitter
                   </a>
                 </div>
-
-                <div className="mt-6 text-center">
-                  <p className="text-gray-600 text-sm">
-                    Follow juga sosial media kami buat update terbaru dan tips
-                    donasi! 😊
-                  </p>
-                  <p className="text-gray-500 text-xs mt-2">
-                    Kami usahakan balas pesan dalam 24 jam. Kalau weekend
-                    mungkin agak lama tapi pasti dibalas kok!
-                  </p>
-                </div>
               </div>
             </section>
           </div>
@@ -336,7 +274,9 @@ const PrivacyPolicy = () => {
           <div className="text-center mt-12">
             <Link
               to={user ? "/home" : "/"}
-              className="no-underline inline-flex items-center px-8 py-3 bg-[#16610e] text-white rounded-lg font-semibold hover:bg-green-800 transition-colors">
+              className="inline-flex items-center px-8 py-3 bg-[#16610e] text-white rounded-lg font-semibold 
+              hover:bg-[#124d0b] hover:shadow-lg hover:scale-105 active:scale-95 
+              transition-all duration-200 cursor-pointer no-underline">
               <svg
                 className="w-5 h-5 mr-2"
                 fill="none"
@@ -349,12 +289,11 @@ const PrivacyPolicy = () => {
                   d="M10 19l-7-7m0 0l7-7m-7 7h18"
                 />
               </svg>
+              Kembali
             </Link>
           </div>
         </div>
       </div>
     </div>
   );
-};
-
-export default PrivacyPolicy;
+}
